@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expédition S4 – jeu de révision</title>
+<meta name="claude:search" content="Jeu de plateforme 2D en pixel art pour réviser la biologie de S4 : on court, on saute et on tape les blocs « ? » pour répondre à des questions. Quatre niveaux : qu’est-ce que la vie, composition et niveaux d’organisation, macromolécules, structures et tailles des cellules. Un boss par niveau avec des questions difficiles, des bonus, un chronomètre, de la musique, un personnage personnalisable et trois difficultés ; bilingue français / anglais.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3b45;--deep:#062127;--ink:#f4f1e8;--acc:#ff6b4a;--sup:#2bb3a3;--card:#fffdf7;--cink:#14262b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+header,#wrap,section{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding-top:22px;padding-bottom:14px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px}
+h1{font:700 clamp(32px,5vw,50px)/1.05 'Pixelify Sans',system-ui,sans-serif;margin:0}
+header p{margin:0;max-width:54ch;opacity:.88}
+#stage{position:relative;border:6px solid var(--deep);border-radius:14px;overflow:hidden;background:var(--deep);box-shadow:0 8px 0 #041619}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:6px 12px;font:600 16px 'Pixelify Sans',system-ui,sans-serif;min-height:40px}
+#hud b{color:var(--acc);letter-spacing:1px}
+#hud .dim{opacity:.3}
+#hud .sp{flex:1}
+.ib{font:600 15px 'Pixelify Sans',system-ui,sans-serif;background:#0f4a55;color:var(--ink);border:0;border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer}
+.ib:focus-visible,.btn:focus-visible,.lv:focus-visible{outline:3px solid #ffd2c6;outline-offset:2px}
+canvas{display:block;width:100%;aspect-ratio:400/224;image-rendering:pixelated;touch-action:none;background:#7cc8f0}
+#pad{display:none;justify-content:space-between;gap:12px;padding:14px 0 4px;user-select:none;-webkit-user-select:none}
+#pad div{display:flex;gap:12px}
+#pad button{width:76px;height:64px;border:0;border-radius:14px;background:#0f4a55;color:var(--ink);font:700 26px 'Pixelify Sans',sans-serif;touch-action:none;box-shadow:0 5px 0 var(--deep)}
+#pad button.on{background:var(--sup);transform:translateY(3px);box-shadow:0 2px 0 var(--deep)}
+#pad .j{width:110px;background:var(--acc)}
+@media (pointer:coarse){#pad{display:flex}}
+.ov{position:fixed;inset:0;background:rgba(3,20,24,.74);display:none;padding:16px;z-index:10;overflow:auto}
+.ov.on{display:flex}
+.card{background:var(--card);color:var(--cink);border-radius:14px;max-width:640px;width:100%;padding:22px 22px 18px;box-shadow:0 8px 0 var(--deep);margin:auto}
+.card h2{font:700 30px/1.1 'Pixelify Sans',system-ui,sans-serif;margin:0 0 6px}
+.card .tag{font-weight:700;color:#0e7c70;margin:0 0 4px}
+.qt{font-size:19px;font-weight:700;margin:4px 0 12px}
+.opt{display:flex;gap:10px;width:100%;text-align:start;font:inherit;font-size:17px;padding:11px 14px;margin:8px 0;border:3px solid #d5dedc;border-radius:10px;background:#fff;color:var(--cink);cursor:pointer;min-height:50px;align-items:center}
+.opt span{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:#e7eeec;font-weight:700}
+.opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--sup);outline:none}
+.opt:disabled{cursor:default}
+.opt.ok{background:#dff6ea;border-color:#1f9d6b}
+.opt.no{background:#ffe4dc;border-color:#e0492b}
+.fb{border-radius:10px;padding:10px 14px;margin:10px 0 4px;display:none}
+.fb.on{display:block}
+.fb.good{background:#dff6ea}.fb.bad{background:#fff1d6}
+.fb strong{display:block;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+.btn{font:700 18px 'Pixelify Sans',system-ui,sans-serif;border:0;border-radius:10px;padding:10px 18px;min-height:48px;cursor:pointer;background:var(--acc);color:#fff;box-shadow:0 4px 0 #b9442b}
+.btn.alt{background:#e3ebe9;color:var(--cink);box-shadow:0 4px 0 #b9c6c3}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b9442b}
+#menu .card{max-width:820px}
+.lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin:14px 0 6px}
+.lv{display:block;text-align:start;font:inherit;color:var(--cink);border:3px solid #d5dedc;border-radius:12px;padding:0;background:#fff;cursor:pointer;overflow:hidden}
+.lv:hover{border-color:var(--sup)}
+.lv.lock{cursor:default;opacity:.75;border-style:dashed}.lv.lock:hover{border-color:#d5dedc}
+.lv i{display:block;height:54px}
+.lv div{padding:8px 12px 10px}
+.lv small{font-weight:700;color:#0e7c70}
+.lv strong{display:block;font:700 21px/1.15 'Pixelify Sans',system-ui,sans-serif;margin:2px 0}
+.stars{font:700 18px 'Pixelify Sans',sans-serif;color:#e8a20c;letter-spacing:2px}
+.stars .e{color:#cfd8d6}
+.lang{display:flex;gap:6px}
+.lang button{font:700 15px 'Pixelify Sans',sans-serif;border:2px solid #cfd8d6;background:#fff;color:var(--cink);border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--cink);color:#fff;border-color:var(--cink)}
+.dr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0;padding:10px 12px;background:#eef4f2;border-radius:10px}
+.dr span{font-size:15px;color:#44585c;flex:1 1 220px}
+#hBoss{color:#ff9b85}#hBonus{color:#8ff2e4}
+#toast{position:absolute;left:50%;top:52px;transform:translateX(-50%);width:max-content;max-width:min(92%,560px);background:rgba(6,33,39,.92);color:var(--ink);border:2px solid var(--sup);border-radius:10px;padding:8px 14px;font-size:16px;line-height:1.35;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+.pers{margin:12px 0 0;border:2px solid #e3ebe9;border-radius:10px;padding:4px 12px}
+.srow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:4px 0 12px}#sCode{font:inherit;font-size:16px;background:#fff;color:#14323a;padding:8px 10px;border:2px solid #cfdcd9;border-radius:8px;width:14ch}#sLv{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:12px}#sLv:empty{display:none}
+.pers summary{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700;min-height:52px}
+#pv{width:40px;height:52px;image-rendering:pixelated}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.prow b{width:88px}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #cfd8d6;cursor:pointer;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--cink)}
+.sw:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tag.bt{color:#c8402a}
+.mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.hint{font-size:15px;color:#44585c;margin:8px 0 0}
+.big{display:flex;flex-wrap:wrap;gap:8px 26px;margin:10px 0}
+.opt.gone{opacity:.35;text-decoration:line-through}
+.crow{flex-wrap:wrap;gap:10px}#cSel{font:inherit;font-size:15px;padding:8px;border:2px solid #cfdcd9;border-radius:8px;background:#fff;color:var(--cink);max-width:100%}
+.cbar{height:10px;border-radius:5px;background:#e3ebe9;overflow:hidden;margin:4px 0 10px}.cbar b{display:block;height:100%;width:100%;background:#2bb3a3;transition:width .1s linear}
+.bdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:6px 0 12px}.bd{border:2px solid #e3ebe9;border-radius:10px;padding:8px;text-align:center;opacity:.55}.bd i{display:block;font-style:normal;font-size:26px;filter:grayscale(1)}.bd b{display:block;font-size:14px}.bd small{display:block;font-size:12px;color:#5b6d70}.bd.on{opacity:1;border-color:#e8a33d;background:#fff8e8}.bd.on i{filter:none}
+.ebox{margin:12px 0 0;padding:8px 12px;border:2px dashed #e8a33d;border-radius:10px}.ebox strong{display:block;margin-bottom:6px}
+#rBil h3{margin:14px 0 6px;font-size:17px}.bil{list-style:none;padding:0;margin:0;display:grid;gap:6px}.bil li{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr auto auto;gap:10px;align-items:center;font-size:14px}.bil i{height:10px;border-radius:5px;background:#e3ebe9;overflow:hidden}.bil i b{display:block;height:100%}.bil li.ok i b{background:#2fa36b}.bil li.mid i b{background:#e8a33d}.bil li.low i b{background:#d9433a}.bil small{font-weight:700}.bil li.ok small{color:#1f7a4f}.bil li.mid small{color:#a8650f}.bil li.low small{color:#b02e25}
+.big div{font-size:15px;color:#44585c}
+.big b{display:block;font:700 34px/1 'Pixelify Sans',sans-serif;color:var(--cink)}
+.rev{margin:10px 0 0;padding:0;list-style:none;max-height:42vh;overflow:auto}
+.rev li{border-top:2px solid #e7eeec;padding:8px 0}
+.rev li b{display:block}
+.rev li em{font-style:normal;color:#1f7a55;font-weight:700}
+section{padding-top:34px;padding-bottom:40px}
+section h2{font:700 26px/1.1 'Pixelify Sans',system-ui,sans-serif;margin:0 0 12px}
+.prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.prog div{border-top:5px solid var(--sup);padding-top:8px}
+.prog div:nth-child(n+3){border-color:var(--acc)}
+.prog h3{margin:0 0 4px;font-size:17px}
+.prog p{margin:0;font-size:15px;opacity:.85}
+@media (prefers-reduced-motion:reduce){.btn:active,#pad button.on{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Expédition S4</h1>
+  <p id="sub">Un jeu de plateforme pour réviser la biologie de S4. Cours, saute, et tape les blocs « ? » par en dessous pour répondre aux questions.</p>
+</header>
+<div id="wrap">
+  <div id="stage">
+    <div id="hud">
+      <span id="hHearts"></span>
+      <span id="hItems"></span>
+      <span id="hQ"></span>
+      <span id="hTime"></span>
+      <span id="hScore"></span>
+      <span id="hBonus"></span>
+      <span id="hBoss"></span>
+      <span class="sp"></span>
+      <button class="ib" id="bMusic" type="button">Musique : oui</button>
+      <button class="ib" id="bSound" type="button">Son : oui</button>
+      <button class="ib" id="bPause" type="button">Pause</button>
+    </div>
+    <canvas id="c" width="400" height="224" aria-label="Écran du jeu"></canvas>
+    <div id="toast" aria-live="polite"></div>
+  </div>
+  <div id="pad" aria-hidden="true">
+    <div><button data-k="left" type="button">◀</button><button data-k="right" type="button">▶</button><button data-k="down" type="button">▼</button><button data-k="dash" type="button">»</button></div>
+    <button class="j" data-k="jump" type="button">▲</button>
+  </div>
+</div>
+<section>
+  <h2 id="progT">Au programme</h2>
+  <div class="prog" id="prog"></div>
+</section>
+
+<div class="ov on" id="menu"><div class="card">
+  <div class="mh"><h2 id="mT">Choisis un niveau</h2>
+    <div class="lang" id="langSel"><button type="button" data-l="fr">FR</button><button type="button" data-l="en">EN</button></div></div>
+  <details class="pers"><summary><canvas id="pv" width="20" height="26"></canvas><span id="pT2">Mon personnage</span></summary><div id="pOpts"></div></details>
+  <div class="dr"><strong id="dT">Difficulté</strong>
+    <div class="lang diff"><button type="button"></button><button type="button"></button><button type="button"></button></div>
+    <span id="dHint"></span></div>
+  <div class="lvs" id="lvs"></div>
+  <div class="dr crow"><strong id="cT"></strong><select id="cSel" aria-label="Niveau"></select><button class="btn" id="cGo" type="button"></button><span id="cBest"></span></div>
+  <details class="pers" id="bBox"><summary><span id="bdT"></span></summary><div id="bdList" class="bdg"></div></details>
+  <div id="eBox" class="ebox" hidden><strong id="eT"></strong><div id="eLv" class="srow"></div></div>
+  <p class="hint" id="mHint"></p>
+  <details class="pers" id="sBox"><summary><span id="sT">Code secret</span></summary><div class="srow"><input id="sCode" type="password" autocomplete="off" spellcheck="false" aria-label="Code secret"><button type="button" class="btn" id="sGo">OK</button><span id="sMsg" role="status"></span></div><div id="sLv"></div></details>
+</div></div>
+
+<div class="ov" id="quiz" role="dialog" aria-modal="true"><div class="card">
+  <p class="tag" id="qTag"></p>
+  <p class="qt" id="qText" tabindex="-1"></p>
+  <div id="qOpts"></div>
+  <div class="fb" id="qFb"><strong id="qFbT"></strong><span id="qFbE"></span></div>
+  <div class="row"><button class="btn alt" id="qHint" type="button" hidden></button><button class="btn" id="qGo" type="button" hidden>Continuer</button></div>
+</div></div>
+
+<div class="ov" id="chrono" role="dialog" aria-modal="true"><div class="card">
+  <p class="tag" id="cTag"></p><div class="cbar"><b id="cBar"></b></div>
+  <p class="qt" id="cQ" tabindex="-1"></p>
+  <div id="cOpts"></div>
+  <p id="cFb" class="hint"></p>
+  <div class="row"><button class="btn alt" id="cStop" type="button"></button></div>
+</div></div>
+
+<div class="ov" id="res" role="dialog" aria-modal="true"><div class="card">
+  <h2 id="rT"></h2>
+  <div class="stars" id="rStars"></div>
+  <p id="rMsg" class="hint"></p>
+  <div class="big" id="rBig"></div>
+  <div id="rBil"></div>
+  <ul class="rev" id="rRev"></ul>
+  <div class="row" id="rBtns"></div>
+</div></div>
+
+<div class="ov" id="pause" role="dialog" aria-modal="true"><div class="card">
+  <h2 id="pT">Pause</h2>
+  <p class="hint" id="pHint"></p>
+  <div class="row"><button class="btn alt" id="pMenu" type="button">Menu</button><button class="btn" id="pGo" type="button">Reprendre</button></div>
+</div></div>
+
+<script>
+{
+const T=16,VW=400,VH=224,MH=14,MW=420,GR=11;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let lang=store.get('s4q-lang','fr'),best=store.get('s4q-best',{}),muted=store.get('s4q-mute',false),music=store.get('s4q-music',true);
+
+const UI={
+fr:{sub:'Un jeu de plateforme pour réviser la biologie de S4. Cours, saute, et tape les blocs « ? » par en dessous pour répondre aux questions.',
+ diff:'Difficulté',dn:['Facile','Normal','Difficile'],
+ dh:['5 vies, ennemis lents et rares, petits trous ; tomber ne coûte pas de vie.','3 vies, le parcours classique.','2 vies (3 au maximum), ennemis rapides et nombreux, grands trous, obstacles hauts.'],
+ choose:'Choisis un niveau',hint:'Clavier : ← → (ou Q / D) pour courir, Espace, ↑ ou Z pour sauter, Échap pour la pause, X ou Maj pour foncer (avec le bonus). Sur tablette : boutons sous l\'écran. Bonne réponse = +100 points et +1 vie. Ramasse les bonus (membrane, microscope, globule blanc). Au bout du niveau, un boss t\'attend : saute-lui dessus pour l\'affronter. La porte de sortie ne s\'ouvre que si le boss est battu et les 8 blocs « ? » trouvés.',
+ lives:'Vies',leaves:'Feuilles',flakes:'Atomes',qs:'Questions',score:'Score',soundOn:'Bruitages : oui',soundOff:'Bruitages : non',musOn:'Musique : oui',musOff:'Musique : non',boxes:'Blocs ?',time:'Temps',pause:'Pause',
+ resume:'Reprendre',menu:'Menu',retry:'Rejouer',next:'Niveau suivant',done:'Niveau terminé !',over:'Plus de vies !',
+ overMsg:'Pas grave : chaque erreur aide à apprendre. Relis les réponses ci-dessous, puis réessaie.',
+ right:'bonnes réponses',found:'blocs trouvés',pts:'points',review:'À revoir :',perfect:'Aucune erreur, bravo !',
+ cont:'Continuer',good:'Bonne réponse ! +1 vie',bad:'Pas tout à fait…',answer:'Bonne réponse : ',qn:'Question',best:'Record',
+ pHint:'Le jeu est en pause.',prog:'Au programme',missed:'Il reste des blocs « ? » que tu n\'as pas trouvés : rejoue pour tout réviser.',
+ allDone:'Tu as fini tous les niveaux. Tu peux rejouer pour obtenir 3 étoiles partout.',
+ pers:'Mon personnage',coat:'Blouse',hair:'Cheveux',skin:'Peau',style:'Coiffure',styles:['Courts','Longs','Chignon'],
+ bossTag:'Question de boss (difficile)',bossGood:'Touché ! Le boss perd une vie, et toi tu gagnes une vie.',bossBad:'Raté… le boss contre-attaque !',
+ bossHint:'Saute-lui sur la tête : chaque fois, il te pose une question difficile.',bossWin:'Boss vaincu ! La porte est ouverte : file vers le drapeau.',needBoxes:'La porte reste fermée : il te manque N bloc(s) « ? ». Retourne en arrière pour les trouver !',allBoxes:'Les 8 blocs « ? » sont trouvés : la porte est ouverte !',
+ gems:'pépites',pts2:'pts',
+ hintB:'💡 Indice : retire une mauvaise réponse (N objets — tu en as M)',bdT:'🏅 Mes badges',bdNew:'Nouveau badge :',cT:'⏱ Défi chrono (60 s)',cGo:'Lancer le défi',cAll:'Tous les niveaux',cPts:'N bonne(s) réponse(s)',cStop:'Retour au menu',cEnd:'Temps écoulé ! N bonne(s) réponse(s) sur M questions.',cRec:'Nouveau record !',
+ errT:'📝 Mes erreurs à revoir',errN1:'question',errN2:'questions',errStart:'Mode « Mes erreurs » : N question(s) ratée(s) à retravailler. Tape les blocs ? pour les revoir !',errDone:'Mode « Mes erreurs » : A question(s) corrigée(s), B encore à revoir.',errBtn:'Revoir mes erreurs (N)',bT:'📋 Ma fiche bilan',bOk:'Acquis',bMid:'À consolider',bLow:'À revoir',bTip:'Conseil : relis ta fiche sur « X » avant de rejouer.',bAll:'Toutes les notions de cette partie sont acquises, bravo !',
+ lifeUp:'Bloc cœur : +1 vie !',lifeFull:'Bloc cœur : tes vies sont déjà au maximum, +100 points !',
+ accT:'Accessoires',accN:'Gagnés',accHint:'bats ton record sur un niveau pour en gagner un nouveau !',none:'Aucun',slots:{head:'Chapeau',eyes:'Lunettes',body:'Tenue',back:'Dos',top:'Bonus'},accWin:'Nouveau record ! Tu gagnes un accessoire : X. Va l’essayer dans « Mon personnage ».',accAll:'Nouveau record ! (Tu as déjà tous les accessoires.)',dj:'3 bonnes réponses d’affilée : DOUBLE SAUT débloqué jusqu’à la fin du niveau ! En l’air, appuie une 2ᵉ fois sur saut.',djB:'Double saut',
+ secCh:'Niveau secret',secLock:'??? Niveau verrouillé',secProg:'Ramasse TOUS les objets d’un niveau puis termine-le. Niveaux complets : {n} / 4.',secAll:'Tous les objets ramassés : ce niveau compte pour débloquer le niveau secret !',secMiss:'Objets ramassés : {a} / {b}. Il faut tous les ramasser pour débloquer le niveau secret.',secOpen:'Bravo ! Tu as débloqué le NIVEAU SECRET : la grotte de cristal !',secDone:'Tu as vaincu le niveau secret. Tu es un vrai champion !',secBtn:'Niveau secret',
+ sT:'Code secret',sOk:'Code correct : choisis le souterrain à visiter.',sBad:'Code incorrect.',sGo:'Souterrain',
+ pipe:'Un tunnel ! Appuie sur ↓ (ou S, ou le bouton ▼) pour descendre…',secret:'Passage secret ! Évite les boules de feu et les grilles, ramasse le trésor, puis reprends le tunnel au bout du souterrain.',secretOut:'Tu ressors du souterrain : +300 points !',
+ pw:{shield:['Membrane plasmique','elle sépare la cellule de son milieu… et te protège d’un coup !','Membrane'],
+  loupe:['Microscope','il révèle les pépites qui scintillent et les attire vers toi pendant 12 s. Un bon scientifique observe !','Microscope'],
+  tree:['Globule blanc','pendant 10 s, il avale les microbes : ennemis et projectiles disparaissent à ton contact.','Globule']}},
+en:{sub:'A platform game to revise S4 biology. Run, jump, and hit the “?” blocks from below to answer the questions.',
+ diff:'Difficulty',dn:['Easy','Normal','Hard'],
+ dh:['5 lives, slow and few enemies, small gaps; falling costs no life.','3 lives, the standard course.','2 lives (3 at most), fast and numerous enemies, wide gaps, tall obstacles.'],
+ choose:'Choose a level',hint:'Keyboard: ← → (or A / D) to run, Space, ↑ or W to jump, Esc to pause, X or Shift to dash (with the power-up). On a tablet: buttons under the screen. Right answer = +100 points and +1 life. Grab the power-ups (membrane, microscope, white blood cell). A boss waits at the end of each level: jump on it to fight. The exit gate only opens once the boss is beaten and all 8 “?” blocks are found.',
+ lives:'Lives',leaves:'Leaves',flakes:'Atoms',qs:'Questions',score:'Score',soundOn:'Effects: on',soundOff:'Effects: off',musOn:'Music: on',musOff:'Music: off',boxes:'? blocks',time:'Time',pause:'Pause',
+ resume:'Resume',menu:'Menu',retry:'Play again',next:'Next level',done:'Level complete!',over:'Out of lives!',
+ overMsg:'Never mind: every mistake helps you learn. Read the answers below, then try again.',
+ right:'right answers',found:'blocks found',pts:'points',review:'To review:',perfect:'No mistakes, well done!',
+ cont:'Continue',good:'Right answer! +1 life',bad:'Not quite…',answer:'Right answer: ',qn:'Question',best:'Best',
+ pHint:'The game is paused.',prog:'What the game covers',missed:'Some “?” blocks were not found: play again to revise everything.',
+ allDone:'You have finished every level. Play again to get 3 stars everywhere.',
+ pers:'My character',coat:'Lab coat',hair:'Hair',skin:'Skin',style:'Hairstyle',styles:['Short','Long','Bun'],
+ bossTag:'Boss question (hard)',bossGood:'Hit! The boss loses a life, and you gain one.',bossBad:'Missed… the boss strikes back!',
+ bossHint:'Jump on its head: each time, it asks you a hard question.',bossWin:'Boss defeated! The gate is open: run to the flag.',needBoxes:'The gate stays shut: you still need N “?” block(s). Go back and find them!',allBoxes:'All 8 “?” blocks found: the gate is open!',
+ gems:'gems',pts2:'pts',
+ hintB:'💡 Hint: remove one wrong answer (N items — you have M)',bdT:'🏅 My badges',bdNew:'New badge:',cT:'⏱ Timed challenge (60 s)',cGo:'Start the challenge',cAll:'All levels',cPts:'N right answer(s)',cStop:'Back to menu',cEnd:'Time is up! N right answer(s) out of M questions.',cRec:'New record!',
+ errT:'📝 My mistakes to review',errN1:'question',errN2:'questions',errStart:'“My mistakes” mode: N missed question(s) to work on. Hit the ? blocks to review them!',errDone:'“My mistakes” mode: A question(s) fixed, B still to review.',errBtn:'Review my mistakes (N)',bT:'📋 My summary sheet',bOk:'Mastered',bMid:'Nearly there',bLow:'To review',bTip:'Tip: reread your notes on “X” before playing again.',bAll:'You mastered every topic in this game, well done!',
+ lifeUp:'Heart block: +1 life!',lifeFull:'Heart block: your lives are already full, +100 points!',
+ accT:'Accessories',accN:'Won',accHint:'beat your best score on a level to win a new one!',none:'None',slots:{head:'Hat',eyes:'Glasses',body:'Outfit',back:'Back',top:'Bonus'},accWin:'New record! You win an accessory: X. Try it on in “My character”.',accAll:'New record! (You already have every accessory.)',dj:'3 right answers in a row: DOUBLE JUMP unlocked until the end of the level! In the air, press jump a 2nd time.',djB:'Double jump',
+ secCh:'Secret level',secLock:'??? Locked level',secProg:'Pick up ALL the items of a level, then finish it. Completed levels: {n} / 4.',secAll:'Every item picked up: this level counts towards unlocking the secret level!',secMiss:'Items picked up: {a} / {b}. Pick them all up to unlock the secret level.',secOpen:'Well done! You unlocked the SECRET LEVEL: the crystal cave!',secDone:'You beat the secret level. You are a true champion!',secBtn:'Secret level',
+ sT:'Secret code',sOk:'Right code: pick an underground to visit.',sBad:'Wrong code.',sGo:'Underground',
+ pipe:'A tunnel! Press ↓ (or S, or the ▼ button) to go down…',secret:'Secret passage! Dodge the fireballs and the grates, grab the treasure, then take the tunnel at the end of the underground.',secretOut:'Back from the underground: +300 points!',
+ pw:{shield:['Cell membrane','it separates the cell from its surroundings… and blocks one hit!','Membrane'],
+  loupe:['Microscope','it reveals the twinkling gems and pulls them towards you for 12 s. A good scientist observes!','Microscope'],
+  tree:['White blood cell','for 10 s it swallows microbes: enemies and projectiles vanish when they touch you.','WBC']}}};
+const L=()=>UI[lang];
+Object.assign(UI.fr,{redo:'À reprendre',redoTag:'Question à reprendre',redoOk:'Bien rattrapé ! +1 vie',redoNew:'⟳ Cette question reviendra dans un bloc rouge plus loin : la porte de sortie ne s’ouvrira pas sans elle.',needRedo:'La porte reste fermée : il te reste N question(s) à reprendre dans les blocs rouges !',penLife:'(−1 vie)',penItems:'(−N objets)',bossHeal:'Le boss reprend une vie !',hiddenB:'Bloc caché ! +3 pépites'});
+Object.assign(UI.en,{redo:'To redo',redoTag:'Question to redo',redoOk:'Well recovered! +1 life',redoNew:'⟳ This question will come back in a red block further on: the exit gate won’t open without it.',needRedo:'The gate stays shut: you still have N question(s) to redo in the red blocks!',penLife:'(−1 life)',penItems:'(−N items)',bossHeal:'The boss gets a life back!',hiddenB:'Hidden block! +3 gems'});
+Object.assign(UI.fr.pw,{star:['Réponse immunitaire','5 bonnes réponses d’affilée : tu es invincible pendant 8 s ! Fonce dans les ennemis.','Immunité'],dash:['Flagelle','comme une bactérie, tu peux foncer pendant 30 s : appuie sur X (ou Maj, ou le bouton »). Les ennemis touchés en fonçant sont éliminés.','Flagelle'],bubble:['Vésicule','pendant 30 s, maintiens le saut en l’air pour planer doucement.','Vésicule']});
+Object.assign(UI.en.pw,{star:['Immune response','5 right answers in a row: you are invincible for 8 s! Charge into the enemies.','Immunity'],dash:['Flagellum','like a bacterium, you can dash for 30 s: press X (or Shift, or the » button). Enemies you dash into are knocked out.','Flagellum'],bubble:['Vesicle','for 30 s, hold jump in the air to glide gently.','Vesicle']});
+
+/* Questions: [fr question, [fr answers, first is right], fr explanation, en question, [en answers], en explanation] */
+const LEVELS=[
+{th:0,ch:{fr:'Chapitre 1 · Activités 0 et 1',en:'Chapter 1 · Activities 0 & 1'},name:{fr:'Qu’est-ce que la vie ?',en:'What is life?'},
+ topics:{fr:'Les critères du vivant ; une définition fonctionnelle mais imparfaite ; hypothèse, expérience, témoin, conclusion ; métabolisme et reproduction des levures.',en:'The criteria of life; a functional but imperfect definition; hypothesis, experiment, control, conclusion; metabolism and reproduction of yeast.'},
+ qs:[
+["Lequel de ces critères fait partie des critères du vivant ?",["Posséder un métabolisme (utiliser de l'énergie)","Être de couleur verte","Mesurer plus d'un millimètre"],"Critères du vivant : organisation structurée, interaction avec le milieu, métabolisme, croissance et reproduction, réaction aux stimuli, adaptation.","Which of these is one of the criteria of life?",["Having a metabolism (using energy)","Being green","Being bigger than one millimetre"],"Criteria of life: structured organisation, interaction with the environment, metabolism, growth and reproduction, response to stimuli, adaptation."],
+["Le métabolisme d'un organisme, c'est…",["l'ensemble de ses réactions chimiques, notamment pour utiliser l'énergie","sa taille","la forme de ses cellules"],"Exemple : une levure utilise le sucre et rejette du CO₂.","An organism's metabolism is…",["all of its chemical reactions, especially to use energy","its size","the shape of its cells"],"Example: yeast uses sugar and releases CO₂."],
+["Pourquoi dit-on que la définition du vivant est « fonctionnelle mais imparfaite » ?",["La vie est un processus, pas une substance : certains cas restent difficiles à classer","Les scientifiques ne s'intéressent pas à la vie","Il n'existe qu'un seul critère du vivant"],"La définition marche dans la plupart des cas, mais pas tous (virus, organismes en dormance…).","Why do we say the definition of life is “functional but imperfect”?",["Life is a process, not a substance: some cases remain hard to classify","Scientists are not interested in life","There is only one criterion of life"],"The definition works in most cases, but not all (viruses, dormant organisms…)."],
+["En sciences, une hypothèse, c'est…",["une réponse possible à un problème, que l'on teste par une expérience","un résultat certain","la conclusion finale"],"On propose une hypothèse, puis on la valide ou on la rejette grâce à l'expérience.","In science, a hypothesis is…",["a possible answer to a problem, tested with an experiment","a certain result","the final conclusion"],"We propose a hypothesis, then accept or reject it thanks to the experiment."],
+["Dans une expérience scientifique, à quoi sert le témoin ?",["À vérifier que l'effet observé est bien dû à l'élément testé","À refaire l'expérience une deuxième fois","À décorer le montage"],"Si l'expérience et le témoin donnent des résultats différents, la différence vient de l'élément testé.","In a scientific experiment, what is the control for?",["To check that the effect really comes from the thing being tested","To do the experiment a second time","To decorate the set-up"],"If the experiment and the control give different results, the difference comes from the thing being tested."],
+["Un témoin doit être identique à l'expérience…",["sauf pour une seule variable","sauf pour toutes les variables","sans aucune différence"],"Exemple : même eau sucrée, même température, même durée… mais sans l'échantillon testé.","A control must be identical to the experiment…",["except for one single variable","except for every variable","with no difference at all"],"Example: same sugary water, same temperature, same time… but without the sample being tested."],
+["Pour savoir si des levures sont vivantes, on les place dans de l'eau sucrée. Quel gaz rejeté montre qu'elles ont un métabolisme ?",["Le dioxyde de carbone (CO₂)","L'hélium","L'azote"],"Les levures utilisent le sucre et rejettent du CO₂ : c'est la preuve d'un métabolisme.","To find out whether yeast is alive, we put it in sugary water. Which released gas shows it has a metabolism?",["Carbon dioxide (CO₂)","Helium","Nitrogen"],"Yeast uses the sugar and releases CO₂: this proves it has a metabolism."],
+["Comment tester le critère « reproduction » chez un micro-organisme comme la levure ?",["Compter les cellules au microscope (lame KOVA) à plusieurs moments","Peser le flacon","Sentir l'odeur du mélange"],"Si le nombre de cellules augmente avec le temps, elles se reproduisent.","How can we test the “reproduction” criterion in a micro-organism such as yeast?",["Count the cells under the microscope (KOVA slide) at different times","Weigh the flask","Smell the mixture"],"If the number of cells increases over time, they are reproducing."],
+["Dans quel ordre se déroule la démarche expérimentale ?",["Hypothèse → expérience et témoin → résultats → conclusion","Conclusion → hypothèse → résultats","Résultats → hypothèse → conclusion"],"On teste d'abord une hypothèse, puis on compare l'expérience au témoin avant de conclure.","In which order does the experimental method go?",["Hypothesis → experiment and control → results → conclusion","Conclusion → hypothesis → results","Results → hypothesis → conclusion"],"We first test a hypothesis, then compare the experiment with the control before concluding."],
+["Un cristal de sel grossit dans de l'eau très salée. Est-il vivant ?",["Non : il grossit, mais il n'a pas de métabolisme et ne se reproduit pas","Oui, car il grandit","Oui, car il a une forme organisée"],"Un seul critère (la croissance) ne suffit pas pour conclure.","A salt crystal grows in very salty water. Is it alive?",["No: it grows, but it has no metabolism and does not reproduce","Yes, because it grows","Yes, because it has an organised shape"],"A single criterion (growth) is not enough to conclude."],
+["Des levures sèches (en dormance) ne rejettent pas de CO₂ pendant un test. Peut-on conclure qu'elles ne sont pas vivantes ?",["Non : un résultat négatif ne prouve pas l'absence de vie (dormance, test peu sensible…)","Oui, c'est certain","Oui, car un seul critère suffit"],"Il faut rester critique : un organisme en dormance est vivant, même s'il semble inactif.","Dry (dormant) yeast does not release CO₂ during a test. Can we conclude it is not alive?",["No: a negative result does not prove there is no life (dormancy, insensitive test…)","Yes, it is certain","Yes, because one criterion is enough"],"Stay critical: a dormant organism is alive, even if it seems inactive."],
+["Pour conclure solidement qu'un élément est vivant, il faut…",["croiser plusieurs critères, chacun comparé à son témoin","un seul critère positif","qu'il bouge"],"C'est le croisement de plusieurs critères qui donne une conclusion solide.","To conclude firmly that something is alive, you need to…",["combine several criteria, each compared with its control","have one positive criterion","see it move"],"Combining several criteria is what gives a solid conclusion."],
+["Lequel de ces exemples montre une réaction à un stimulus ?",["Une plante qui se tourne vers la lumière","Un caillou qui roule dans une pente","De la glace qui fond au soleil"],"La plante perçoit la lumière (stimulus) et y répond par une croissance orientée.","Which of these examples shows a response to a stimulus?",["A plant turning towards the light","A stone rolling down a slope","Ice melting in the sun"],"The plant detects the light (stimulus) and responds by growing towards it."]
+]},
+{th:1,ch:{fr:'Chapitre 1 · Activité 2',en:'Chapter 1 · Activity 2'},name:{fr:'Composition et niveaux d’organisation',en:'Composition and levels of organisation'},
+ topics:{fr:'Les 4 éléments du vivant (C, H, O, N) ; les niveaux d’organisation, de l’atome à la population ; organite, tissu, organe, appareil.',en:'The 4 elements of life (C, H, O, N); levels of organisation, from atom to population; organelle, tissue, organ, organ system.'},
+ qs:[
+["Quels sont les 4 éléments chimiques principaux qui forment le vivant ?",["Carbone, hydrogène, oxygène, azote (C, H, O, N)","Fer, calcium, sodium, potassium","Or, argent, cuivre, zinc"],"Bien que la nature contienne de nombreux éléments, les cellules sont surtout faites de C, H, O et N.","What are the 4 main chemical elements that make up living things?",["Carbon, hydrogen, oxygen, nitrogen (C, H, O, N)","Iron, calcium, sodium, potassium","Gold, silver, copper, zinc"],"Although nature contains many elements, cells are mostly made of C, H, O and N."],
+["Quel est le plus petit niveau d'organisation du vivant ?",["L'atome","La cellule","L'organite"],"Atome → molécule → macromolécule → organite → cellule → tissu → organe → appareil → organisme → population.","What is the smallest level of organisation of living things?",["The atom","The cell","The organelle"],"Atom → molecule → macromolecule → organelle → cell → tissue → organ → organ system → organism → population."],
+["Quel est le plus petit niveau capable de vivre de façon autonome ?",["La cellule","L'organite","La macromolécule"],"La cellule est la plus petite unité du vivant : une bactérie est une seule cellule qui vit seule.","What is the smallest level that can live on its own?",["The cell","The organelle","The macromolecule"],"The cell is the smallest unit of life: a bacterium is a single cell living on its own."],
+["Dans les niveaux d'organisation du vivant, un organite, c'est…",["une structure spécialisée à l'intérieur d'une cellule (noyau, mitochondrie…)","un tout petit organe, comme le cœur","un ensemble de cellules"],"Piège classique : organite (dans la cellule) ≠ organe (formé de tissus).","In the levels of organisation, an organelle is…",["a specialised structure inside a cell (nucleus, mitochondrion…)","a very small organ, like the heart","a group of cells"],"Classic trap: organelle (inside the cell) ≠ organ (made of tissues)."],
+["Dans les niveaux d'organisation du vivant, un tissu, c'est…",["un ensemble de cellules semblables qui assurent une même fonction","un ensemble d'organes","une très grosse molécule"],"Exemple : le tissu musculaire.","In the levels of organisation, a tissue is…",["a group of similar cells doing the same job","a group of organs","a very large molecule"],"Example: muscle tissue."],
+["Le cœur et l'estomac sont des…",["organes","tissus","organites"],"Un organe est formé de plusieurs tissus qui travaillent ensemble pour une fonction précise.","The heart and the stomach are…",["organs","tissues","organelles"],"An organ is made of several tissues working together for a specific function."],
+["L'appareil digestif (ou système digestif) est…",["un ensemble d'organes qui réalisent ensemble une grande fonction","un tissu","une seule cellule"],"Bouche, estomac, intestins… travaillent ensemble pour digérer.","The digestive system is…",["a group of organs that carry out a major function together","a tissue","a single cell"],"Mouth, stomach, intestines… work together to digest."],
+["En biologie, une population, c'est…",["l'ensemble des organismes d'une même espèce dans un milieu","l'ensemble des cellules d'un organisme","un groupe d'espèces différentes"],"Exemple : la population humaine d'une ville.","In biology, a population is…",["all the organisms of the same species living in one place","all the cells of one organism","a group of different species"],"Example: the human population of a city."],
+["Quel est l'ordre correct, du plus petit au plus grand ?",["Atome → molécule → organite → cellule → tissu → organe","Cellule → atome → organe → tissu","Organe → tissu → cellule → atome"],"Chaque niveau est formé par l'assemblage du niveau inférieur.","What is the correct order, from smallest to largest?",["Atom → molecule → organelle → cell → tissue → organ","Cell → atom → organ → tissue","Organ → tissue → cell → atom"],"Each level is built by assembling the level below."],
+["Dans les niveaux d'organisation, l'eau et le glucose sont des…",["petites molécules","macromolécules","organites"],"Une petite molécule est un petit groupe d'atomes liés (0,3 à 1 nm).","In the levels of organisation, water and glucose are…",["small molecules","macromolecules","organelles"],"A small molecule is a small group of bonded atoms (0.3 to 1 nm)."],
+["Quelle est la taille habituelle d'une cellule ?",["Environ 10 à 100 µm (micromètres)","Environ 1 nm","Environ 1 m"],"Les cellules sont microscopiques : on les mesure en micromètres (1 mm = 1 000 µm).","What is the usual size of a cell?",["About 10 to 100 µm (micrometres)","About 1 nm","About 1 m"],"Cells are microscopic: we measure them in micrometres (1 mm = 1,000 µm)."],
+["Pourquoi passer d'un niveau d'organisation au suivant est-il important ?",["Chaque niveau assemble le niveau inférieur et acquiert une fonction nouvelle","Les niveaux n'ont aucun lien entre eux","Chaque niveau est plus petit que le précédent"],"Exemple : des cellules musculaires assemblées en tissu, puis en organe, permettent au cœur de pomper le sang.","Why does going from one level of organisation to the next matter?",["Each level assembles the one below and gains a new function","The levels have no link with each other","Each level is smaller than the one before"],"Example: muscle cells assembled into a tissue, then an organ, let the heart pump blood."],
+["Dans les niveaux d'organisation, le neurone et le globule rouge sont des exemples de…",["cellules","tissus","organes"],"Ce sont des cellules spécialisées.","In the levels of organisation, a neuron and a red blood cell are examples of…",["cells","tissues","organs"],"They are specialised cells."]
+]},
+{th:4,ch:{fr:'Chapitre 1 · Activité 3',en:'Chapter 1 · Activity 3'},name:{fr:'Les macromolécules du vivant',en:'The macromolecules of life'},
+ topics:{fr:'Protéines, glucides, lipides, acides nucléiques : leur rôle, les tests colorés (Biuret, Fehling, eau iodée, papier), les aliments riches ; alimentation et effort.',en:'Proteins, carbohydrates, lipids, nucleic acids: their role, the colour tests (Biuret, Fehling, iodine, paper), rich foods; food and exercise.'},
+ qs:[
+["Quelles sont les 4 familles de macromolécules du vivant ?",["Protéines, glucides, lipides, acides nucléiques","Eau, sel, air, sucre","Vitamines, minéraux, fibres, eau"],"Le vivant est construit à partir de ces 4 familles de grosses molécules.","What are the 4 families of macromolecules in living things?",["Proteins, carbohydrates, lipids, nucleic acids","Water, salt, air, sugar","Vitamins, minerals, fibre, water"],"Living things are built from these 4 families of large molecules."],
+["Une macromolécule, c'est…",["une très grosse molécule formée de nombreuses petites molécules (monomères) liées en chaîne","une molécule d'un seul atome","un organite de la cellule"],"Exemple : l'amidon est une longue chaîne de molécules de glucose.","A macromolecule is…",["a very large molecule made of many small molecules (monomers) linked in a chain","a molecule made of one atom","an organelle of the cell"],"Example: starch is a long chain of glucose molecules."],
+["Les protéines sont formées de chaînes de…",["acides aminés","molécules de glucose","molécules d'eau"],"Les acides aminés contiennent C, H, O et N.","Proteins are made of chains of…",["amino acids","glucose molecules","water molecules"],"Amino acids contain C, H, O and N."],
+["Quel est le rôle principal des protéines ?",["Construire (muscles) et faire fonctionner l'organisme (hormones, enzymes)","Stocker l'information génétique","Construire uniquement les os"],"Les protéines construisent et font fonctionner le corps.","What is the main role of proteins?",["Building (muscles) and running the body (hormones, enzymes)","Storing genetic information","Only building bones"],"Proteins build and run the body."],
+["Quel est le rôle des acides nucléiques, comme l'ADN ?",["Porter l'information génétique","Stocker l'énergie","Construire les membranes"],"L'ADN contient les instructions pour construire et faire fonctionner la cellule.","What is the role of nucleic acids, such as DNA?",["Carrying genetic information","Storing energy","Building membranes"],"DNA holds the instructions to build and run the cell."],
+["Quel réactif met en évidence les protéines, et quelle couleur obtient-on si le test est positif ?",["Le Biuret, qui devient violet","L'eau iodée, qui devient bleu-noir","La liqueur de Fehling, qui devient rouge brique"],"Biuret violet = protéines.","Which reagent detects proteins, and what colour do you get if the test is positive?",["Biuret, which turns purple","Iodine solution, which turns blue-black","Fehling's solution, which turns brick red"],"Purple Biuret = proteins."],
+["On verse de l'eau iodée sur une tranche de pomme de terre : elle devient bleu foncé, presque noire. La pomme de terre contient…",["de l'amidon (glucide complexe)","des protéines","des lipides"],"L'eau iodée (lugol) détecte l'amidon.","Iodine solution is poured on a slice of potato: it turns dark blue, almost black. The potato contains…",["starch (complex carbohydrate)","proteins","lipids"],"Iodine solution (Lugol's) detects starch."],
+["On chauffe un aliment avec de la liqueur de Fehling : le mélange devient rouge brique. L'aliment contient…",["des glucides simples (comme le glucose)","de l'amidon","des lipides"],"Fehling chauffé + rouge brique = glucides simples.","A food is heated with Fehling's solution: the mixture turns brick red. The food contains…",["simple carbohydrates (like glucose)","starch","lipids"],"Heated Fehling's + brick red = simple carbohydrates."],
+["On frotte un aliment sur du papier : une tache translucide apparaît et ne sèche pas. L'aliment contient…",["des lipides","des protéines","de l'ADN"],"Le test du papier (ou le Soudan III, orangé) révèle les lipides.","A food is rubbed on paper: a see-through spot appears and does not dry. The food contains…",["lipids","proteins","DNA"],"The paper test (or Sudan III, orange) reveals lipids."],
+["L'amidon est…",["un glucide complexe de réserve des végétaux, formé de nombreuses molécules de glucose","une protéine","un lipide"],"On en trouve dans le pain, les pâtes, la pomme de terre.","Starch is…",["a complex carbohydrate stored by plants, made of many glucose molecules","a protein","a lipid"],"It is found in bread, pasta and potatoes."],
+["Les lipides servent à…",["stocker l'énergie et construire les membranes des cellules","seulement donner du goût aux aliments","porter l'information génétique"],"Piège classique : les lipides ne servent pas qu'à stocker l'énergie.","Lipids are used to…",["store energy and build cell membranes","only give food its taste","carry genetic information"],"Classic trap: lipids are not only for storing energy."],
+["Quel aliment est le plus riche en amidon ?",["Les pâtes","L'huile","Le blanc de poulet"],"Pain, pâtes, pommes de terre : glucides complexes.","Which food is richest in starch?",["Pasta","Oil","Chicken breast"],"Bread, pasta, potatoes: complex carbohydrates."],
+["Quel aliment est le plus riche en protéines ?",["L'œuf","Le miel","L'huile"],"Œuf, poulet, lait : riches en protéines. Le miel est riche en glucides simples.","Which food is richest in proteins?",["Egg","Honey","Oil"],"Egg, chicken, milk: rich in proteins. Honey is rich in simple carbohydrates."]
+]},
+{th:5,ch:{fr:'Chapitre 2 · Activité 1',en:'Chapter 2 · Activity 1'},name:{fr:'Structures et tailles des cellules',en:'Cell structures and sizes'},
+ topics:{fr:'Membrane, cytoplasme, noyau, paroi, chloroplastes ; procaryotes et eucaryotes ; cellule de la joue et cellule d’oignon ; préparation et mesure au microscope.',en:'Membrane, cytoplasm, nucleus, cell wall, chloroplasts; prokaryotes and eukaryotes; cheek cell and onion cell; preparing and measuring under the microscope.'},
+ qs:[
+["Quelles structures possèdent TOUTES les cellules ?",["Une membrane plasmique, un cytoplasme et de l'ADN","Un noyau et une paroi","Des chloroplastes"],"Ce sont les caractéristiques communes à toutes les cellules, bactéries comprises.","Which structures do ALL cells have?",["A cell membrane, cytoplasm and DNA","A nucleus and a cell wall","Chloroplasts"],"These are shared by all cells, bacteria included."],
+["Quel est le rôle de la membrane plasmique d'une cellule ?",["Séparer la cellule de son milieu et contrôler les échanges","Fabriquer des sucres","Rendre la cellule rigide"],"C'est la paroi (chez les végétaux et les bactéries) qui rend la cellule rigide.","What is the role of a cell's cell membrane?",["Separating the cell from its surroundings and controlling exchanges","Making sugars","Making the cell rigid"],"The cell wall (in plants and bacteria) is what makes the cell rigid."],
+["Que contient le noyau d'une cellule eucaryote ?",["L'ADN (le matériel génétique)","De l'eau de réserve","La chlorophylle"],"Chez les eucaryotes, l'ADN est enfermé dans le noyau.","What does the nucleus of a eukaryotic cell contain?",["DNA (the genetic material)","Stored water","Chlorophyll"],"In eukaryotes, DNA is enclosed in the nucleus."],
+["Une cellule procaryote, comme une bactérie…",["n'a pas de noyau : son ADN est libre dans le cytoplasme","a un noyau et des chloroplastes","n'a pas de membrane plasmique"],"Procaryote = pas de noyau ni d'organites.","A prokaryotic cell, such as a bacterium…",["has no nucleus: its DNA floats freely in the cytoplasm","has a nucleus and chloroplasts","has no cell membrane"],"Prokaryote = no nucleus and no organelles."],
+["Quels êtres vivants sont formés de cellules eucaryotes (avec un noyau) ?",["Les animaux, les végétaux et les champignons","Uniquement les bactéries","Uniquement les animaux"],"Les bactéries sont procaryotes ; tous les autres sont eucaryotes.","Which living things are made of eukaryotic cells (with a nucleus)?",["Animals, plants and fungi","Only bacteria","Only animals"],"Bacteria are prokaryotes; all the others are eukaryotes."],
+["Quelle structure trouve-t-on dans une cellule d'épiderme d'oignon, mais pas dans une cellule de la joue ?",["Une paroi rigide (et une grande vacuole)","Une membrane plasmique","Un noyau"],"La paroi donne aux cellules végétales leur forme géométrique.","Which structure is found in an onion skin cell but not in a cheek cell?",["A rigid cell wall (and a large vacuole)","A cell membrane","A nucleus"],"The cell wall gives plant cells their geometric shape."],
+["Dans une cellule végétale, le chloroplaste est le lieu de…",["la photosynthèse","la reproduction","la digestion"],"On ne le trouve que dans les cellules végétales chlorophylliennes.","In a plant cell, the chloroplast is where… happens.",["photosynthesis","reproduction","digestion"],"It is only found in plant cells that contain chlorophyll."],
+["Pour observer ses cellules de la joue au microscope, pourquoi ajoute-t-on une goutte de bleu de méthylène ?",["Pour colorer les cellules et rendre visibles le noyau et les contours","Pour tuer les bactéries","Pour coller la lamelle"],"Sans colorant, les cellules sont presque transparentes.","To look at your cheek cells under the microscope, why do we add a drop of methylene blue?",["To stain the cells and make the nucleus and edges visible","To kill the bacteria","To stick the coverslip down"],"Without a stain, the cells are almost transparent."],
+["Quand on prépare une lame pour le microscope, pourquoi pose-t-on la lamelle à 45° avant de la laisser retomber doucement ?",["Pour éviter les bulles d'air","Pour colorer la préparation","Pour agrandir les cellules"],"Les bulles d'air gênent l'observation.","When preparing a microscope slide, why do we put the coverslip down at 45° and let it fall gently?",["To avoid air bubbles","To stain the sample","To make the cells bigger"],"Air bubbles get in the way of observation."],
+["Combien de micromètres (µm) y a-t-il dans 1 millimètre ?",["1 000 µm","10 µm","100 µm"],"1 mm = 1 000 µm ; 1 µm = 1 000 nm.","How many micrometres (µm) are there in 1 millimetre?",["1,000 µm","10 µm","100 µm"],"1 mm = 1,000 µm; 1 µm = 1,000 nm."],
+["Au microscope optique, on utilise un oculaire ×10 et un objectif ×40. Quel est le grossissement total ?",["× 400","× 50","× 4"],"Grossissement total = oculaire × objectif = 10 × 40.","Under a light microscope, we use a ×10 eyepiece and a ×40 objective. What is the total magnification?",["× 400","× 50","× 4"],"Total magnification = eyepiece × objective = 10 × 40."],
+["Sur une photo prise au microscope, comment calcule-t-on la taille réelle d'un objet à partir du grossissement ?",["Taille sur la photo ÷ grossissement","Taille sur la photo × grossissement","Taille sur la photo + grossissement"],"L'image est agrandie : on divise pour revenir à la vraie taille.","On a microscope photo, how do you calculate an object's real size from the magnification?",["Size on the photo ÷ magnification","Size on the photo × magnification","Size on the photo + magnification"],"The image is enlarged: you divide to get back to the real size."],
+["Quel est l'ordre de grandeur de la taille d'une bactérie ?",["1 à 5 µm","1 mm","1 cm"],"Bactérie 1 à 5 µm ; levure 5 à 10 µm ; cellule de la joue environ 50 µm.","What is the typical size of a bacterium?",["1 to 5 µm","1 mm","1 cm"],"Bacterium 1 to 5 µm; yeast 5 to 10 µm; cheek cell about 50 µm."],
+["Une cellule d'épiderme d'oignon mesure 300 µm de long et une cellule de la joue 50 µm. Combien de fois la cellule d'oignon est-elle plus longue ?",["6 fois","250 fois","350 fois"],"300 ÷ 50 = 6.","An onion skin cell is 300 µm long and a cheek cell is 50 µm. How many times longer is the onion cell?",["6 times","250 times","350 times"],"300 ÷ 50 = 6."]
+]}
+];
+
+const TH=[
+ {sky:['#6cc0ee','#d4f0ff'],top:'#5cb85c',top2:'#3d8b40',dirt:'#8b5a3c',dirt2:'#6e4430',brick:'#b8683f',mort:'#7d4126',obs:'stump',en:'beetle',item:'leaf'},
+ {sky:['#ffaa6b','#ffe8c4'],top:'#efb06a',top2:'#c9823f',dirt:'#bf6a3b',dirt2:'#9c512b',brick:'#a8502c',mort:'#6f3018',obs:'rock',en:'scorp',item:'leaf'},
+ {sky:['#e98d4f','#fbdcae'],top:'#93a35f',top2:'#6b7a43',dirt:'#6d5b4f',dirt2:'#54453b',brick:'#9c4a3a',mort:'#5e2a20',obs:'chimney',en:'co2',item:'flake'},
+ {sky:['#163d78','#78b2e6'],top:'#f3fbff',top2:'#bfe0f5',dirt:'#86bde0',dirt2:'#6aa3c9',brick:'#5a8fbb',mort:'#3d6d96',obs:'ice',en:'ch4',item:'flake'},
+ {sky:['#8fdccf','#ecfbf7'],top:'#e3ecef',top2:'#aebdc4',dirt:'#8796a0',dirt2:'#6c7b85',brick:'#4f8fa6',mort:'#2f6275',obs:'flask',en:'glu',item:'flake'},
+ {sky:['#f5bfd5','#fff1f6'],top:'#d98cb3',top2:'#b0628c',dirt:'#c97aa0',dirt2:'#a95d83',brick:'#9b6fc9',mort:'#6a3f8a',obs:'wall',en:'bac',item:'flake'}];
+
+/* ---------- bosses: hard questions, same format (first answer is right) ---------- */
+const BOSS=[
+ {kind:'salt',shot:'#9fd3f0',name:{fr:'Le Golem de sel',en:'The Salt Golem'},intro:{fr:'il grossit dans l’eau salée… mais grossir ne suffit pas pour être vivant !',en:'it grows in salty water… but growing is not enough to be alive!'}},
+ {kind:'cat',shot:'#8e5a2b',name:{fr:'Le Tigre aux dix niveaux',en:'The Ten-Level Tiger'},intro:{fr:'des atomes jusqu’à l’organisme : il est construit avec tous les niveaux d’organisation !',en:'from atoms to the whole organism: it is built from every level of organisation!'}},
+ {kind:'lugol',shot:'#2a2140',name:{fr:'La Goutte de Lugol',en:'The Lugol Drop'},intro:{fr:'une goutte d’eau iodée géante : elle devient bleu-noir au contact de l’amidon !',en:'a giant drop of iodine solution: it turns blue-black when it touches starch!'}},
+ {kind:'amoeba',shot:'#8a5cc4',name:{fr:'L’Amibe géante',en:'The Giant Amoeba'},intro:{fr:'une seule cellule eucaryote, mais énorme : membrane, cytoplasme et noyau, elle a tout !',en:'a single eukaryotic cell, but huge: membrane, cytoplasm and nucleus, it has it all!'}}];
+const BOSSQ=[[
+["Pour savoir si une poudre contient des levures vivantes, un élève la met dans de l'eau sucrée et mesure le CO₂ produit. Quel est le bon témoin ?",["La même eau sucrée, dans les mêmes conditions, mais sans la poudre","La même poudre dans de l'eau sucrée, une deuxième fois","La poudre dans un autre liquide, à une autre température"],"Le témoin ne diffère que par une seule variable : l'absence de l'échantillon testé.","To find out whether a powder contains living yeast, a student puts it in sugary water and measures the CO₂ produced. What is the right control?",["The same sugary water, in the same conditions, but without the powder","The same powder in sugary water, a second time","The powder in another liquid, at another temperature"],"The control differs by one variable only: the sample being tested is missing."],
+["Dans un test, un tube contient une poudre dans de l'eau sucrée, et le tube témoin seulement l'eau sucrée. Les deux produisent autant de CO₂. On conclut que…",["le CO₂ ne vient pas de la poudre : on ne peut pas dire qu'elle est vivante","la poudre est vivante","le témoin est vivant"],"Sans différence entre l'expérience et le témoin, l'élément testé n'est pas responsable de l'effet.","In a test, one tube holds a powder in sugary water, and the control tube only the sugary water. Both produce the same amount of CO₂. We conclude that…",["the CO₂ does not come from the powder: we cannot say it is alive","the powder is alive","the control is alive"],"With no difference between experiment and control, the tested sample is not causing the effect."],
+["Le feu consomme du dioxygène, rejette du CO₂, grandit et se propage. Pourquoi n'est-il pourtant pas vivant ?",["Il n'a pas d'organisation structurée (pas de cellules) et ne s'adapte pas : remplir quelques critères ne suffit pas","Parce qu'il est trop chaud","Parce qu'il ne bouge pas"],"On croise tous les critères : le feu ressemble au vivant sur certains points, mais pas sur l'organisation.","Fire uses oxygen, releases CO₂, grows and spreads. Why is it still not alive?",["It has no structured organisation (no cells) and does not adapt: meeting a few criteria is not enough","Because it is too hot","Because it does not move"],"We combine all criteria: fire looks like life on some points, but not in its organisation."],
+["Des levures rejettent du CO₂ dans de l'eau sucrée : elles ont un métabolisme. Quelle expérience complète le mieux la preuve qu'elles sont vivantes ?",["Compter les cellules sur lame KOVA au début et à la fin, pour voir si elles se reproduisent","Mesurer encore le CO₂ une deuxième fois","Regarder leur couleur"],"Un deuxième critère (la reproduction), lui aussi comparé à un témoin, rend la conclusion solide.","Yeast releases CO₂ in sugary water: it has a metabolism. Which experiment best completes the proof that it is alive?",["Count the cells on a KOVA slide at the start and at the end, to see if they reproduce","Measure the CO₂ a second time","Look at their colour"],"A second criterion (reproduction), also compared with a control, makes the conclusion solid."],
+["Entre l'expérience avec des levures et son témoin, un groupe change à la fois la température ET la quantité de sucre. Quel est le problème ?",["On ne peut pas savoir quel facteur a causé la différence : il ne faut changer qu'une seule variable","Il n'y a aucun problème","Il fallait changer encore plus de facteurs"],"Une seule variable doit différer entre l'expérience et le témoin.","Between the yeast experiment and its control, a group changes both the temperature AND the amount of sugar. What is the problem?",["We cannot know which factor caused the difference: only one variable must change","There is no problem","They should have changed even more factors"],"Only one variable must differ between the experiment and the control."]
+],[
+["Classe du plus petit au plus grand : estomac, acide aminé, protéine, cellule de l'estomac, tissu musculaire.",["Acide aminé → protéine → cellule de l'estomac → tissu musculaire → estomac","Protéine → acide aminé → tissu musculaire → cellule → estomac","Cellule → acide aminé → protéine → estomac → tissu musculaire"],"Petite molécule → macromolécule → cellule → tissu → organe.","Order from smallest to largest: stomach, amino acid, protein, stomach cell, muscle tissue.",["Amino acid → protein → stomach cell → muscle tissue → stomach","Protein → amino acid → muscle tissue → cell → stomach","Cell → amino acid → protein → stomach → muscle tissue"],"Small molecule → macromolecule → cell → tissue → organ."],
+["Un élève écrit : « La mitochondrie est un organe de la cellule. » Quelle correction est la bonne ?",["C'est un organite, une structure à l'intérieur de la cellule ; un organe est formé de tissus","C'est correct","C'est un tissu"],"Organite (dans la cellule) ≠ organe (formé de plusieurs tissus).","A student writes: “The mitochondrion is an organ of the cell.” Which correction is right?",["It is an organelle, a structure inside the cell; an organ is made of tissues","It is correct","It is a tissue"],"Organelle (inside the cell) ≠ organ (made of several tissues)."],
+["Une bactérie est un organisme formé d'une seule cellule. Quels niveaux d'organisation possède-t-elle ?",["Atomes, molécules, macromolécules et une cellule, qui est tout l'organisme ; ni tissus ni organes","Tous les niveaux, jusqu'aux appareils","Seulement des atomes"],"Chez un unicellulaire, le niveau cellule et le niveau organisme se confondent.","A bacterium is an organism made of a single cell. Which levels of organisation does it have?",["Atoms, molecules, macromolecules and one cell, which is the whole organism; no tissues or organs","Every level, up to organ systems","Only atoms"],"In a single-celled organism, the cell level and the organism level are the same."],
+["Les glucides sont faits de C, H et O. Quel élément chimique trouve-t-on en plus dans les protéines ?",["L'azote (N)","Le fer (Fe)","L'or (Au)"],"Les acides aminés des protéines contiennent C, H, O et N.","Carbohydrates are made of C, H and O. Which extra chemical element is found in proteins?",["Nitrogen (N)","Iron (Fe)","Gold (Au)"],"The amino acids in proteins contain C, H, O and N."],
+["On dit qu'à chaque niveau d'organisation apparaît une fonction nouvelle. Quel exemple l'illustre le mieux ?",["Une cellule musculaire seule se contracte ; assemblées en tissus puis en organe (le cœur), les cellules pompent le sang","Un atome de carbone peut pomper le sang","Un organe peut fonctionner sans cellules"],"L'assemblage crée une fonction que le niveau inférieur n'a pas seul.","We say a new function appears at each level of organisation. Which example shows this best?",["A single muscle cell contracts; assembled into tissues then an organ (the heart), the cells pump blood","A carbon atom can pump blood","An organ can work without cells"],"Assembling creates a function the level below does not have on its own."]
+],[
+["Un aliment inconnu donne : Biuret violet ; eau iodée qui reste orange ; Fehling chauffé rouge brique ; pas de tache sur le papier. Il contient…",["des protéines et des glucides simples, mais ni amidon ni lipides","de l'amidon et des lipides","uniquement des lipides"],"Exemple possible : du lait écrémé ou un yaourt 0 % sucré.","An unknown food gives: purple Biuret; iodine stays orange; heated Fehling's brick red; no spot on paper. It contains…",["proteins and simple carbohydrates, but no starch and no lipids","starch and lipids","only lipids"],"A possible example: skimmed milk or a sweetened 0% yoghurt."],
+["Lina court un marathon, Tom fait de l'haltérophilie. Lequel des deux doit surtout manger des pâtes la veille de sa compétition ?",["Lina : un effort d'endurance utilise des réserves durables comme l'amidon","Tom : un effort bref a besoin d'amidon","Aucun des deux"],"Endurance : glucides complexes et lipides. Effort bref et explosif : surtout protéines et glucides simples.","Lina runs a marathon, Tom does weightlifting. Which of them should mainly eat pasta the day before the competition?",["Lina: endurance uses long-lasting reserves like starch","Tom: a short effort needs starch","Neither"],"Endurance: complex carbohydrates and lipids. Short explosive effort: mostly proteins and simple carbohydrates."],
+["Un élève verse de l'eau iodée sur du jus de raisin très sucré : la couleur ne change pas. Il conclut : « pas de glucides ». Où est l'erreur ?",["L'eau iodée détecte l'amidon, pas le glucose : il fallait utiliser la liqueur de Fehling","Il n'y a aucune erreur","Il fallait chauffer l'eau iodée"],"Piège classique : eau iodée = amidon ; Fehling = glucides simples.","A student pours iodine solution on very sweet grape juice: the colour does not change. They conclude: “no carbohydrates”. Where is the mistake?",["Iodine detects starch, not glucose: they should have used Fehling's solution","There is no mistake","They should have heated the iodine"],"Classic trap: iodine = starch; Fehling's = simple carbohydrates."],
+["On fait le test du Biuret sur du lait pour y chercher des protéines. Quel est le bon témoin ?",["De l'eau avec du Biuret, dans les mêmes conditions","Du lait sans rien","Du lait avec de l'eau iodée"],"Le témoin montre la couleur du réactif sans protéines, pour pouvoir comparer.","We do the Biuret test on milk to look for proteins. What is the right control?",["Water with Biuret, in the same conditions","Milk with nothing added","Milk with iodine solution"],"The control shows the reagent's colour without proteins, so we can compare."],
+["Pourquoi dit-on que les lipides ne servent pas seulement à stocker l'énergie ?",["Ils construisent aussi les membranes de toutes les cellules","Ils portent l'ADN","Ils donnent la couleur violette au Biuret"],"On trouve des lipides dans toutes les cellules, dans leur membrane.","Why do we say lipids are not only for storing energy?",["They also build the membranes of every cell","They carry DNA","They give Biuret its purple colour"],"Lipids are found in every cell, in its membrane."]
+],[
+["Sur une photo prise au grossissement × 400, une cellule mesure 2 cm. Quelle est sa taille réelle ?",["50 µm","800 cm","400 µm"],"2 ÷ 400 = 0,005 cm = 0,05 mm = 50 µm.","On a photo taken at × 400 magnification, a cell measures 2 cm. What is its real size?",["50 µm","800 cm","400 µm"],"2 ÷ 400 = 0.005 cm = 0.05 mm = 50 µm."],
+["Sur une photo de microscope, la barre d'échelle mesure 2 cm et représente 10 µm. Une cellule mesure 6 cm sur la photo. Quelle est sa taille réelle ?",["30 µm","3 µm","60 µm"],"Produit en croix : (6 × 10) ÷ 2 = 30 µm.","On a microscope photo, the scale bar is 2 cm long and represents 10 µm. A cell measures 6 cm on the photo. What is its real size?",["30 µm","3 µm","60 µm"],"Cross-multiplication: (6 × 10) ÷ 2 = 30 µm."],
+["Un élève dit : « J'observe au grossissement × 400, donc ma cellule mesure 400 µm. » A-t-il raison ?",["Non : il faut mesurer la cellule sur l'image et diviser par le grossissement","Oui","Oui, mais seulement pour l'oignon"],"Piège classique : le grossissement n'est pas une taille.","A student says: “I am observing at × 400, so my cell is 400 µm.” Are they right?",["No: you must measure the cell on the image and divide by the magnification","Yes","Yes, but only for the onion"],"Classic trap: magnification is not a size."],
+["L'oignon est une plante, pourtant on n'observe pas de chloroplastes dans les cellules de son épiderme. Quelle est la meilleure explication ?",["Le bulbe d'oignon pousse sous terre, sans lumière : ses cellules ne font pas de photosynthèse","L'oignon n'est pas un végétal","Le colorant a détruit les chloroplastes"],"Toutes les cellules végétales n'ont pas de chloroplastes (épiderme d'oignon, racines…).","An onion is a plant, yet we see no chloroplasts in its skin cells. What is the best explanation?",["The onion bulb grows underground, without light: its cells do not photosynthesise","An onion is not a plant","The stain destroyed the chloroplasts"],"Not every plant cell has chloroplasts (onion skin, roots…)."],
+["Une cellule mesure 2 µm. Elle a une paroi, une membrane, de l'ADN libre dans le cytoplasme, et pas de noyau. De quoi s'agit-il ?",["D'une bactérie (cellule procaryote)","D'une cellule végétale","D'une cellule animale"],"Pas de noyau + ADN libre + 1 à 5 µm = procaryote.","A cell is 2 µm long. It has a cell wall, a membrane, DNA floating in the cytoplasm, and no nucleus. What is it?",["A bacterium (prokaryotic cell)","A plant cell","An animal cell"],"No nucleus + free DNA + 1 to 5 µm = prokaryote."]
+]];
+
+/* ---------- extra questions: rewordings and other examples, plus questions generated at random each game ---------- */
+const pick=a=>a[Math.random()*a.length|0];
+const rint=(a,b)=>a+(Math.random()*(b-a+1)|0);
+LEVELS[0].qs.push(
+["Une graine sèche est posée sur une étagère depuis un an. Elle ne grandit pas et ne semble pas respirer. Est-elle vivante ?",["Oui, probablement : elle est en vie ralentie et peut germer si on l'arrose","Non, car elle ne bouge pas","Non, car elle ne grandit pas"],"Comme les levures sèches, une graine peut être en dormance : un critère négatif ne suffit pas pour dire « non vivant ».","A dry seed has been sitting on a shelf for a year. It does not grow and does not seem to breathe. Is it alive?",["Probably yes: it is dormant and can germinate if watered","No, because it does not move","No, because it does not grow"],"Like dry yeast, a seed can be dormant: one negative criterion is not enough to say “not alive”."],
+["Le feu grandit, consomme de l'oxygène, rejette du CO₂ et « se propage ». Pourquoi n'est-il pas vivant ?",["Il n'est pas formé de cellules et ne se reproduit pas à partir d'une information génétique","Parce qu'il est chaud","Parce qu'il ne fait pas de bruit"],"Le feu remplit certains critères en apparence, mais pas l'organisation en cellules ni la reproduction : il faut croiser les critères.","Fire grows, uses oxygen, releases CO₂ and “spreads”. Why is it not alive?",["It is not made of cells and does not reproduce from genetic information","Because it is hot","Because it makes no noise"],"Fire seems to meet some criteria, but not organisation into cells or reproduction: criteria must be combined."],
+["Un élève veut savoir si la température influence l'activité des levures. Que doit-il changer entre ses deux flacons ?",["Seulement la température","La température et la quantité de sucre","Tout, pour bien voir une différence"],"Une seule variable doit changer ; tout le reste (sucre, eau, levures, durée) reste identique.","A student wants to know whether temperature affects yeast activity. What should change between the two flasks?",["Only the temperature","The temperature and the amount of sugar","Everything, to see a clear difference"],"Only one variable changes; everything else (sugar, water, yeast, time) stays the same."],
+["Un flacon contient de l'eau sucrée et des levures, un autre seulement de l'eau sucrée. Le ballon ne gonfle que sur le premier. Que conclure ?",["Les levures produisent un gaz (CO₂) : elles ont un métabolisme","L'eau sucrée produit du gaz toute seule","Les deux flacons donnent le même résultat"],"Le flacon sans levures est le témoin : la différence vient des levures.","One flask holds sugary water and yeast, another only sugary water. Only the first balloon inflates. What can you conclude?",["The yeast produces a gas (CO₂): it has a metabolism","Sugary water produces gas on its own","Both flasks give the same result"],"The flask without yeast is the control: the difference comes from the yeast."],
+["Parmi ces exemples, lequel est un exemple de reproduction ?",["Une bactérie qui se divise en deux bactéries","Un nuage qui se sépare en deux","Une goutte d'eau qui se coupe en deux"],"La reproduction produit de nouveaux êtres vivants à partir de leur information génétique.","Which of these is an example of reproduction?",["A bacterium dividing into two bacteria","A cloud splitting in two","A drop of water splitting in two"],"Reproduction produces new living things from their genetic information."],
+["Un chat qui sort la nuit dilate ses pupilles dans le noir. Quel critère du vivant cela montre-t-il ?",["La réaction à un stimulus","La reproduction","La croissance"],"Le stimulus est le manque de lumière ; la réponse est la dilatation des pupilles.","A cat going out at night widens its pupils in the dark. Which criterion of life does this show?",["Response to a stimulus","Reproduction","Growth"],"The stimulus is the lack of light; the response is the widening of the pupils."],
+["Les levures transforment le sucre en énergie et rejettent du CO₂. Ce critère du vivant s'appelle…",["le métabolisme","la reproduction","la croissance"],"Le métabolisme = l'ensemble des réactions chimiques qui permettent d'utiliser la matière et l'énergie.","Yeast turns sugar into energy and releases CO₂. This criterion of life is called…",["metabolism","reproduction","growth"],"Metabolism = all the chemical reactions used to process matter and energy."],
+["Pourquoi refait-on une expérience plusieurs fois (ou avec plusieurs groupes) ?",["Pour vérifier que le résultat est reproductible et n'est pas dû au hasard","Pour avoir le droit de changer l'hypothèse","Pour gagner du temps"],"Des résultats qui se répètent sont plus fiables.","Why repeat an experiment several times (or with several groups)?",["To check the result is reproducible and not due to chance","To be allowed to change the hypothesis","To save time"],"Results that repeat are more reliable."],
+["Le résultat de l'expérience contredit l'hypothèse. Que fait le scientifique ?",["Il rejette (ou modifie) l'hypothèse et en propose une nouvelle à tester","Il change les résultats","Il garde l'hypothèse quand même"],"Une hypothèse rejetée est aussi un résultat utile : la démarche recommence.","The result of the experiment contradicts the hypothesis. What does the scientist do?",["Rejects (or changes) the hypothesis and proposes a new one to test","Changes the results","Keeps the hypothesis anyway"],"A rejected hypothesis is also a useful result: the process starts again."]);
+LEVELS[1].qs.push(
+["Le muscle du cœur est formé de nombreuses cellules musculaires semblables. Ce muscle est un…",["tissu","organite","appareil"],"Un tissu = un ensemble de cellules semblables qui ont la même fonction.","Heart muscle is made of many similar muscle cells. This muscle is a…",["tissue","organelle","system"],"A tissue = a group of similar cells with the same function."],
+["Le noyau et la mitochondrie sont des exemples de…",["organites","organes","tissus"],"Les organites sont des structures spécialisées à l'intérieur de la cellule.","The nucleus and the mitochondrion are examples of…",["organelles","organs","tissues"],"Organelles are specialised structures inside the cell."],
+["Les poumons, la trachée et les bronches travaillent ensemble pour respirer. Ensemble, ils forment…",["l'appareil respiratoire (un système d'organes)","un tissu","une cellule"],"Plusieurs organes qui réalisent une grande fonction forment un appareil (système).","The lungs, the trachea and the bronchi work together for breathing. Together they form…",["the respiratory system (an organ system)","a tissue","a cell"],"Several organs carrying out one big function form an organ system."],
+["Tous les renards d'une même forêt forment…",["une population","un organisme","un tissu"],"Population = les individus d'une même espèce dans un même milieu.","All the foxes in one forest form…",["a population","an organism","a tissue"],"Population = individuals of the same species in the same place."],
+["Une protéine ou l'ADN sont, dans les niveaux d'organisation, des…",["macromolécules","atomes","organites"],"Ce sont de très grosses molécules formées de nombreuses petites molécules.","In the levels of organisation, a protein or DNA is a…",["macromolecule","atom","organelle"],"They are very large molecules made of many small molecules."],
+["Lequel de ces éléments chimiques ne fait PAS partie des 4 éléments principaux du vivant ?",["Le fer (Fe)","Le carbone (C)","L'azote (N)"],"Les 4 principaux sont C, H, O, N. Le fer est présent, mais en très petite quantité.","Which of these chemical elements is NOT one of the 4 main elements of life?",["Iron (Fe)","Carbon (C)","Nitrogen (N)"],"The 4 main ones are C, H, O, N. Iron is present, but only in tiny amounts."],
+["La molécule d'eau H₂O est formée de…",["2 atomes d'hydrogène et 1 atome d'oxygène","2 atomes d'oxygène et 1 d'hydrogène","1 atome de carbone et 2 d'oxygène"],"H₂O : le 2 indique 2 atomes d'hydrogène.","The water molecule H₂O is made of…",["2 hydrogen atoms and 1 oxygen atom","2 oxygen atoms and 1 hydrogen atom","1 carbon atom and 2 oxygen atoms"],"H₂O: the 2 means 2 hydrogen atoms."],
+["Une bactérie est formée d'une seule cellule. Pour elle, le niveau « cellule » correspond aussi au niveau…",["organisme","tissu","appareil"],"Chez les êtres unicellulaires, la cellule est l'organisme entier.","A bacterium is made of a single cell. For it, the “cell” level is also the level of the…",["organism","tissue","organ system"],"In single-celled organisms, the cell is the whole organism."]);
+LEVELS[2].qs.push(
+["On ajoute du réactif du Biuret à du blanc d'œuf : le mélange devient violet. Que contient le blanc d'œuf ?",["Des protéines","De l'amidon","Des lipides"],"Biuret violet = protéines.","Biuret reagent is added to egg white: it turns purple. What does egg white contain?",["Proteins","Starch","Lipids"],"Purple Biuret = proteins."],
+["On teste de l'huile d'olive à l'eau iodée : la couleur reste jaune-orangé. Que peut-on conclure ?",["L'huile ne contient pas d'amidon","L'huile contient beaucoup d'amidon","L'huile contient des protéines"],"Pas de bleu-noir = pas d'amidon. Il faudrait le test du papier pour trouver les lipides.","Olive oil is tested with iodine solution: it stays yellow-orange. What can you conclude?",["The oil contains no starch","The oil contains a lot of starch","The oil contains proteins"],"No blue-black = no starch. The paper test would be needed to find the lipids."],
+["Les acides aminés sont les « briques » des…",["protéines","lipides","glucides"],"Les protéines sont des chaînes d'acides aminés.","Amino acids are the “building blocks” of…",["proteins","lipids","carbohydrates"],"Proteins are chains of amino acids."],
+["Le glucose est…",["un glucide simple (sucre) qui donne de l'énergie rapidement","une protéine","un lipide"],"Plusieurs glucoses liés en longue chaîne donnent l'amidon.","Glucose is…",["a simple carbohydrate (sugar) that gives energy quickly","a protein","a lipid"],"Many glucose molecules linked in a long chain make starch."],
+["Avant une longue course, un sportif mange des pâtes la veille. Pourquoi ?",["Pour faire des réserves d'énergie avec les glucides complexes (amidon)","Pour fabriquer de l'ADN","Pour boire moins"],"L'amidon est digéré lentement en glucose : de l'énergie pour l'effort.","Before a long race, an athlete eats pasta the day before. Why?",["To store energy from complex carbohydrates (starch)","To make DNA","To drink less"],"Starch is slowly digested into glucose: energy for exercise."],
+["Après une séance de musculation, quel type d'aliment aide à réparer et construire les muscles ?",["Les aliments riches en protéines (œufs, viande, lentilles)","Les bonbons","L'huile"],"Les protéines ont un rôle de construction.","After a strength-training session, which type of food helps repair and build muscle?",["Protein-rich foods (eggs, meat, lentils)","Sweets","Oil"],"Proteins have a building role."],
+["Dans le test de Fehling, pourquoi prépare-t-on aussi un tube avec de l'eau seule ?",["C'est le témoin : il montre la couleur quand il n'y a pas de glucide simple","Pour diluer le réactif","Pour refroidir le tube"],"Le témoin permet de comparer : bleu (négatif) contre rouge brique (positif).","In the Fehling test, why is a tube with only water also prepared?",["It is the control: it shows the colour when there is no simple sugar","To dilute the reagent","To cool the tube"],"The control allows comparison: blue (negative) versus brick red (positive)."],
+["Les membranes de toutes nos cellules sont construites en grande partie avec…",["des lipides","de l'amidon","de l'ADN"],"Les lipides stockent l'énergie, mais construisent aussi les membranes.","The membranes of all our cells are built largely from…",["lipids","starch","DNA"],"Lipids store energy, but they also build membranes."]);
+LEVELS[3].qs.push(
+["Une cellule possède un noyau, une paroi et des chloroplastes. De quel type de cellule s'agit-il ?",["Une cellule végétale (eucaryote)","Une bactérie","Une cellule animale"],"Noyau = eucaryote ; paroi + chloroplastes = végétal.","A cell has a nucleus, a cell wall and chloroplasts. What type of cell is it?",["A plant cell (eukaryotic)","A bacterium","An animal cell"],"Nucleus = eukaryotic; cell wall + chloroplasts = plant."],
+["Une cellule n'a pas de noyau : son ADN flotte dans le cytoplasme. C'est…",["une cellule procaryote, comme une bactérie","une cellule de la joue","une cellule d'oignon"],"Procaryote = sans noyau.","A cell has no nucleus: its DNA floats in the cytoplasm. It is…",["a prokaryotic cell, like a bacterium","a cheek cell","an onion cell"],"Prokaryote = no nucleus."],
+["Quelle structure donne sa forme rigide, souvent rectangulaire, à la cellule d'oignon ?",["La paroi","Le noyau","Le cytoplasme"],"Les cellules animales, sans paroi, ont une forme plus arrondie et irrégulière.","Which structure gives the onion cell its rigid, often rectangular shape?",["The cell wall","The nucleus","The cytoplasm"],"Animal cells have no wall, so they are rounder and irregular."],
+["Pourquoi ne voit-on pas de chloroplastes dans une cellule d'épiderme d'oignon ?",["Le bulbe d'oignon pousse sous terre, sans lumière : ses cellules ne font pas la photosynthèse","Parce que l'oignon est un animal","Parce que le microscope est trop faible"],"Seules les cellules végétales chlorophylliennes (parties vertes) ont des chloroplastes.","Why are there no chloroplasts in an onion skin cell?",["The onion bulb grows underground, without light: its cells do not photosynthesise","Because the onion is an animal","Because the microscope is too weak"],"Only chlorophyll-containing plant cells (green parts) have chloroplasts."],
+["Pour observer un objet au microscope, avec quel objectif commence-t-on ?",["Le plus faible grossissement (×4 ou ×10)","Le plus fort (×100)","N'importe lequel"],"On trouve l'objet au faible grossissement, puis on grossit progressivement.","When observing a sample with a microscope, which objective do you start with?",["The lowest magnification (×4 or ×10)","The highest (×100)","Any of them"],"Find the object at low magnification, then increase step by step."],
+["Le cytoplasme d'une cellule, c'est…",["le liquide gélatineux qui remplit la cellule et contient les organites","l'enveloppe de la cellule","le centre de commande de la cellule"],"La membrane entoure le cytoplasme ; le noyau commande.","The cytoplasm of a cell is…",["the jelly-like fluid that fills the cell and holds the organelles","the cell's outer envelope","the cell's control centre"],"The membrane surrounds the cytoplasm; the nucleus is in control."],
+["La cellule de la joue et la bactérie ont toutes les deux…",["une membrane plasmique et un cytoplasme","un noyau","une paroi en cellulose"],"Toutes les cellules ont une membrane, un cytoplasme et de l'ADN.","A cheek cell and a bacterium both have…",["a cell membrane and cytoplasm","a nucleus","a cellulose wall"],"All cells have a membrane, cytoplasm and DNA."],
+["Quelle unité utilise-t-on pour mesurer une cellule ?",["Le micromètre (µm)","Le kilomètre (km)","Le centimètre (cm)"],"1 µm = un millième de millimètre.","Which unit is used to measure a cell?",["The micrometre (µm)","The kilometre (km)","The centimetre (cm)"],"1 µm = one thousandth of a millimetre."]);
+/* random questions: new numbers or examples every game */
+LEVELS[0].gen=[()=>{const L=[['une bactérie','a bacterium'],['un champignon','a mushroom'],['une graine','a seed'],['un ver de terre','an earthworm']],N=[['un robot qui avance','a robot that moves'],['un nuage qui grossit','a growing cloud'],['une flamme','a flame'],['une stalactite qui s’allonge','a stalactite that gets longer']],l=pick(L),n=pick(N),m=pick(N.filter(x=>x!==n));
+ return["Lequel de ces exemples est vivant ?",[l[0][0].toUpperCase()+l[0].slice(1),n[0][0].toUpperCase()+n[0].slice(1),m[0][0].toUpperCase()+m[0].slice(1)],"Le vivant est formé de cellules, a un métabolisme et se reproduit. Les autres semblent « grandir » ou bouger, mais ne sont pas organisés en cellules.","Which of these is alive?",[l[1][0].toUpperCase()+l[1].slice(1),n[1][0].toUpperCase()+n[1].slice(1),m[1][0].toUpperCase()+m[1].slice(1)],"Living things are made of cells, have a metabolism and reproduce. The others seem to “grow” or move, but are not organised into cells."]}];
+LEVELS[1].gen=[()=>{const N=[['atome','atom'],['molécule','molecule'],['organite','organelle'],['cellule','cell'],['tissu','tissue'],['organe','organ'],['appareil','organ system'],['organisme','organism'],['population','population']];let i=rint(0,7),j=rint(0,8);while(j===i)j=rint(0,8);const b=Math.max(i,j),s=Math.min(i,j);
+ return["Dans les niveaux d'organisation du vivant, lequel est le plus grand : « "+N[i][0]+" » ou « "+N[j][0]+" » ?",["« "+N[b][0]+" »","« "+N[s][0]+" »","Ils sont de la même taille"],"Ordre : atome → molécule → organite → cellule → tissu → organe → appareil → organisme → population.","In the levels of organisation, which is larger: “"+N[i][1]+"” or “"+N[j][1]+"”?",["“"+N[b][1]+"”","“"+N[s][1]+"”","They are the same size"],"Order: atom → molecule → organelle → cell → tissue → organ → system → organism → population."]}];
+LEVELS[2].gen=[()=>{const F=[['la mie de pain','bread','amidon','starch'],['une pomme de terre crue','raw potato','amidon','starch'],['du blanc d’œuf','egg white','protéines','proteins'],['du lait','milk','protéines','proteins'],['du jus de raisin','grape juice','glucides simples (glucose)','simple sugars (glucose)'],['du miel','honey','glucides simples (glucose)','simple sugars (glucose)'],['du beurre','butter','lipides','lipids'],['des noix','walnuts','lipides','lipids']],T={amidon:["l’eau iodée devient bleu-noir","iodine solution turns blue-black"],'protéines':["le Biuret devient violet","Biuret turns purple"],'glucides simples (glucose)':["la liqueur de Fehling chauffée devient rouge brique","heated Fehling's solution turns brick red"],lipides:["une tache translucide reste sur le papier","a translucent spot stays on the paper"]},f=pick(F),t=T[f[2]];
+ const others=Object.keys(T).filter(k=>k!==f[2]),EN={amidon:'starch','protéines':'proteins','glucides simples (glucose)':'simple sugars (glucose)',lipides:'lipids'},o=shuffle(others).slice(0,2);
+ const FA={amidon:'De l’amidon','protéines':'Des protéines','glucides simples (glucose)':'Des glucides simples (glucose)',lipides:'Des lipides'};
+ return["On teste "+f[0]+" : "+t[0]+". Que contient cet aliment ?",[FA[f[2]],FA[o[0]],FA[o[1]]],"Chaque test coloré révèle une famille : eau iodée → amidon, Biuret → protéines, Fehling → glucides simples, papier → lipides.","We test "+f[1]+": "+t[1]+". What does this food contain?",[f[3][0].toUpperCase()+f[3].slice(1),EN[o[0]][0].toUpperCase()+EN[o[0]].slice(1),EN[o[1]][0].toUpperCase()+EN[o[1]].slice(1)],"Each colour test reveals one family: iodine → starch, Biuret → proteins, Fehling → simple sugars, paper → lipids."]}];
+LEVELS[3].gen=[
+ ()=>{const oc=pick([5,10,15]),ob=pick([4,10,40,100]),g=oc*ob;return["Au microscope, on utilise un oculaire ×"+oc+" et un objectif ×"+ob+". Quel est le grossissement total ?",["× "+g,"× "+(oc+ob),"× "+(ob*10===g?g*10:ob*10)],"Grossissement total = oculaire × objectif = "+oc+" × "+ob+" = "+g+".","Under the microscope, you use a ×"+oc+" eyepiece and a ×"+ob+" objective. What is the total magnification?",["× "+g,"× "+(oc+ob),"× "+(ob*10===g?g*10:ob*10)],"Total magnification = eyepiece × objective = "+oc+" × "+ob+" = "+g+"."]},
+ ()=>{const G=pick([100,400,1000]),real=pick(G===1000?[2,5,10]:[10,20,25,50]),mm=real*G/1000;const r=real+' µm',w1=(mm*1000)+' µm',w2=(real/10)+' µm';
+  return["Sur une photo prise au microscope (grossissement × "+G+"), une cellule mesure "+String(mm).replace('.',',')+" mm. Quelle est sa taille réelle ?",[r,w1,w2],"Taille réelle = taille sur la photo ÷ grossissement = "+String(mm).replace('.',',')+" mm ÷ "+G+" = "+String(real/1000).replace('.',',')+" mm = "+real+" µm.","On a photo taken with a microscope (× "+G+"), a cell measures "+mm+" mm. What is its real size?",[r,w1,w2],"Real size = size on the photo ÷ magnification = "+mm+" mm ÷ "+G+" = "+(real/1000)+" mm = "+real+" µm."]},
+ ()=>{const mm=pick([0.1,0.2,0.5,0.05,2]),um=Math.round(mm*1000);return["Combien font "+String(mm).replace('.',',')+" mm en micromètres (µm) ?",[um+" µm",Math.round(um/10)+" µm",(um*10)+" µm"],"1 mm = 1 000 µm, donc "+String(mm).replace('.',',')+" mm = "+um+" µm.","How much is "+mm+" mm in micrometres (µm)?",[um+" µm",Math.round(um/10)+" µm",(um*10)+" µm"],"1 mm = 1,000 µm, so "+mm+" mm = "+um+" µm."]}];
+/* ---------- secret 5th level: unlocked when every collectible of the 4 levels has been picked up ---------- */
+const KEYP='s4q-';
+TH.push({sky:['#0b2140','#1c5470'],top:'#5fd6e6',top2:'#2f97ad',dirt:'#24496a',dirt2:'#1a3853',brick:'#2fb5ad',mort:'#14706c',obs:'crystal',en:'glu',item:'flake'});
+const SEC_EN={ground:['glu','bac'],fly:['bac','glu']};
+LEVELS.push({secret:1,th:TH.length-1,ch:{fr:'Niveau secret',en:'Secret level'},name:{fr:'La grotte de cristal',en:'The crystal cave'},
+ topics:{fr:'Toutes les questions des 4 niveaux, mélangées.',en:'Every question from the 4 levels, mixed.'},qs:LEVELS.flatMap(l=>l.qs)});
+BOSSQ.push(BOSSQ.flat());
+LEVELS.slice(0,4).forEach((l,i)=>l.qs.forEach(q=>q.lv=i));
+LEVELS[4].gen=LEVELS.slice(0,4).flatMap((l,i)=>(l.gen||[]).map(f=>()=>{const q=f();q.lv=i;return q}));
+BOSS.push({kind:'virus',shot:'#e84393',name:{fr:'Le Virus Géant',en:'The Giant Virus'},intro:{fr:'est-il vivant ? Il ne se reproduit qu’à l’intérieur d’une cellule… et il pose les questions les plus dures des 4 niveaux !',en:'is it alive? It can only reproduce inside a cell… and it asks the hardest questions from all 4 levels!'}});
+
+/* ---------- sprites ---------- */
+const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);return c};
+const spr=(rows,pal)=>mk(rows[0].length,rows.length,x=>rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}})));
+const flip=c=>mk(c.width,c.height,x=>{x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0)});
+const flipped=c=>c.f||(c.f=flip(c));
+/* player, customisable */
+const COATS=[['#f7f7f2','#c9d3d6'],['#3cc4b4','#238f83'],['#ff7a59','#c8502f'],['#ffd23f','#c9a21c'],['#9b7bf2','#6c4fc4']];
+const HAIRS=['#6b3e26','#1f1a17','#e2b45a','#b5472b','#3b6fd6'];
+const SKINS=['#f6d2b0','#f1c27d','#c68a55','#8d5a3b'];
+let pers=Object.assign({c:0,h:0,s:1,st:0},store.get('s4q-pers',{}));
+const HEADS=[
+ ["...hhhhhh...","..hhhhhhhh..","..hhssssss..","..hgGGgGGg..","...sssssss..","...ssssms...","....ssss....","..wwwwwwww.."],
+ ["...hhhhhh...","..hhhhhhhh..",".hhhssssss..",".hhgGGgGGg..",".hhsssssss..",".hh.ssssms..",".hh..ssss...",".hwwwwwwww.."],
+ ["hh.hhhhhh...","hhhhhhhhhh..","..hhssssss..","..hgGGgGGg..","...sssssss..","...ssssms...","....ssss....","..wwwwwwww.."]];
+const BODY=[".wwwwcwwwwW.",".swwwcwwwWs.",".swwwwwwwWs.","..wwwwwwWW.."];
+const LEGS=[["..bbbb.bbb..","..bbb..bbb..","..bb....bb..",".ooo....ooo."],["..bbbbbbb...","...bbbbbb...","...bb.bb....","..ooo.ooo..."],["..bbbb.bbb..",".bbb....bbb.",".oo......oo.","............"]];
+let PL,PLf;
+function buildPlayer(){const co=COATS[pers.c]||COATS[0];
+ const P={h:HAIRS[pers.h]||HAIRS[0],s:SKINS[pers.s]||SKINS[1],g:'#1d3557',G:'#8ee3ff',m:'#b5473a',w:co[0],W:co[1],c:pers.c===1?'#ffffff':'#2bb3a3',b:'#2e4a7d',o:'#3b2a1a'};
+ const hd=(HEADS[pers.st]||HEADS[0]).concat(BODY);PL=LEGS.map(l=>spr(hd.concat(l),P));PLf=PL.map(flip)}
+buildPlayer();
+/* ---------- accessories: won by beating your best score on a level (the halo: by beating the secret level) ---------- */
+const ACC=[
+ {id:'sun',slot:'eyes',fr:'Lunettes de soleil',en:'Sunglasses',r:[3,["..kKKkkKKk..","...KK..KK..."]],p:{k:'#111',K:'#3a3f4a'}},
+ {id:'cap',slot:'head',fr:'Casquette',en:'Cap',r:[-1,["...RRWRRR...","..RRRRRRRR..","..RRRRRRRRRR"]],p:{R:'#e74c3c',W:'#fff'}},
+ {id:'round',slot:'eyes',fr:'Lunettes rondes',en:'Round glasses',r:[2,["...kk..kk...","..kGGkkGGk..","...kk..kk..."]],p:{k:'#7a4a2a',G:'#d6f3ff'}},
+ {id:'cape',slot:'back',fr:'Cape de super-héros',en:'Superhero cape',back:1,r:[7,[".RR.........","RRR.........","RRRR........","RRRR........","RRRRR.......","RRRRR.......","RRRRRR......","RR.RR......."]],p:{R:'#d62f4d'}},
+ {id:'pirate',slot:'head',fr:'Chapeau de pirate',en:'Pirate hat',r:[-3,["....kkkk....","..kkkWkkkk..",".kkkkkkkkkk.","kkkkkkkkkkkk"]],p:{k:'#222',W:'#fff'}},
+ {id:'dive',slot:'eyes',fr:'Lunettes de plongée',en:'Diving goggles',r:[2,["oooooooooooo","..oBBBoBBBo.","..oooooooo.."]],p:{o:'#ff8c2e',B:'#5fd6e6'}},
+ {id:'rainbow',slot:'body',fr:'Blouse arc-en-ciel',en:'Rainbow lab coat',r:[8,[".RRRRRRRRRR.","..OOOOOOOO..","..YYYYYYYY..","..GGGGBBBB.."]],p:{R:'#ef5350',O:'#ffa726',Y:'#ffee58',G:'#66bb6a',B:'#42a5f5'}},
+ {id:'crown',slot:'head',fr:'Couronne',en:'Crown',r:[-3,["..Y..Y..Y...","..YY.YY.YY..","..YYYYYYYY..","..YRYYBYYY.."]],p:{Y:'#ffd23f',R:'#e74c3c',B:'#3b6fd6'}},
+ {id:'heart',slot:'eyes',fr:'Lunettes en cœur',en:'Heart glasses',r:[2,["...P.P.P.P..","...PPPkPPP..","....P...P..."]],p:{P:'#ff5fa2',k:'#8a2a5c'}},
+ {id:'scarf',slot:'body',fr:'Écharpe',en:'Scarf',r:[7,["..RWRWRWRW..","..RW........","..WR........","..RW........"]],p:{R:'#3b6fd6',W:'#fff'}},
+ {id:'wizard',slot:'head',fr:'Chapeau de sorcier',en:'Wizard hat',r:[-6,["......P.....",".....PP.....","....PPPy....","....PPPP....","...PyPPPP...","..PPPPPPPP..",".PPPPPPPPPP."]],p:{P:'#6c4fc4',y:'#ffd23f'}},
+ {id:'astro',slot:'body',fr:'Combinaison d’astronaute',en:'Astronaut suit',helmet:1,r:[8,[".WWWWBWWWWW.",".gWWWRWWWWg.",".gWWWWWWWWg.","..WWWWWWWW.."]],p:{W:'#f4f6fb',g:'#aab4c3',B:'#3b6fd6',R:'#e74c3c'}},
+ {id:'explorer',slot:'head',fr:'Casque d’explorateur',en:'Explorer helmet',r:[-3,["....tttt....","...tttttt...","...dddddd...",".tttttttttt."]],p:{t:'#d8c08a',d:'#7a4a2a'}},
+ {id:'beanie',slot:'head',fr:'Bonnet à pompon',en:'Bobble hat',r:[-4,[".....WW.....","....BBBB....","...BBBBBB...","..BWBWBWBW..","..WBWBWBWB.."]],p:{B:'#e74c3c',W:'#fff'}},
+ {id:'halo',slot:'top',fr:'Auréole dorée',en:'Golden halo',halo:1,r:[-5,["...YYYYYY...","..Y......Y..","...YYYYYY..."]],p:{Y:'#ffd23f'}}];
+const SLOTS=['head','eyes','body','back','top'];
+/* each accessory is drawn on a 20x26 canvas: the 12x16 player sprite sits at (4,8) */
+const ACCIMG={};ACC.forEach(a=>{const c=mk(20,26,x=>{x.translate(4,8);const[dy,rows]=a.r;rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(a.p[ch]){x.fillStyle=a.p[ch];x.fillRect(i,dy+j,1,1)}}));
+ if(a.helmet){x.strokeStyle='rgba(200,235,255,.9)';x.fillStyle='rgba(200,235,255,.25)';x.lineWidth=1;x.beginPath();x.arc(6,3.5,6.5,0,7);x.fill();x.stroke()}});ACCIMG[a.id]=[c,flip(c)]});
+var OWN=store.get(KEYP+'acc',[]);
+if(!pers.acc)pers.acc={};
+function winAcc(halo){const a=halo?ACC.find(a=>a.halo):ACC.find(a=>!a.halo&&!OWN.includes(a.id));if(!a||OWN.includes(a.id))return null;
+ OWN.push(a.id);store.set(KEYP+'acc',OWN);pers.acc[a.slot]=a.id;store.set(KEYP+'pers',pers);return a}
+function drawAcc(c,X,Y,dir,back){for(const s of SLOTS){const id=pers.acc&&pers.acc[s];if(!id||!OWN.includes(id))continue;const a=ACC.find(a=>a.id===id);if(!a||!!a.back!==back)continue;c.drawImage(ACCIMG[id][dir>0?0:1],X-4,Y-8)}}
+function accUI(){const n=OWN.length;
+ return'<div class="prow"><b>'+L().accT+'</b><small>'+L().accN+' : '+n+' / '+ACC.length+(n<ACC.length?' — '+L().accHint:'')+'</small></div>'
+ +['head','eyes','body','back','top'].map(s=>{const own=ACC.filter(a=>a.slot===s&&OWN.includes(a.id)),lock=ACC.filter(a=>a.slot===s).length-own.length;
+  return'<div class="prow"><b>'+L().slots[s]+'</b><div class="lang">'+['<button type="button" data-acc="'+s+'" data-v="" aria-pressed="'+!pers.acc[s]+'">'+L().none+'</button>'].concat(own.map(a=>'<button type="button" data-acc="'+s+'" data-v="'+a.id+'" aria-pressed="'+(pers.acc[s]===a.id)+'">'+a[lang]+'</button>')).join('')+'</div>'+(lock?'<small>'+('🔒'.repeat(lock))+'</small>':'')+'</div>'}).join('')}
+const beetle=(a,b,c)=>[0,1].map(f=>spr(["...kkkkkk.....","..kRRRRRRk....",".kRRrRRRRRkkk.","kRRRRRRRrRkhhk","kRRrRRRRRRkhWk","kRRRRRRRRRkhhk",".kkkkkkkkkkkk.",f?".k.k..k.k....":"..k.k..k.k..."],{k:'#1e1e24',R:a,r:b,h:'#3a3a44',W:c}));
+const EN={beetle:beetle('#d9433a','#f08a5d','#fff'),scorp:beetle('#7a4b8c','#b07ac4','#ffe27a')};
+const blob=(x,cs,col,dark,f)=>{x.fillStyle=dark;cs.forEach(([a,b,r])=>{x.beginPath();x.arc(a,b+f,r+1,0,7);x.fill()});x.fillStyle=col;cs.forEach(([a,b,r])=>{x.beginPath();x.arc(a,b+f,r,0,7);x.fill()})};
+const puff=(col,dark,label)=>[0,1].map(f=>mk(18,16,x=>{blob(x,[[9,8,7],[4,10,4.5],[14,10,4.5],[6,5,4],[12,5,4]],col,dark,f?0:.5);
+ x.fillStyle='#fff';x.fillRect(5,6,3,3);x.fillRect(11,6,3,3);x.fillStyle='#111';x.fillRect(6,7,2,2);x.fillRect(12,7,2,2);x.fillRect(4,5,4,1);x.fillRect(11,5,4,1);
+ x.fillStyle=dark;x.font='bold 5px monospace';x.textAlign='center';x.fillText(label,9,14.5)}));
+EN.co2=puff('#9aa0a6','#4e5358','CO2');EN.ch4=puff('#a6c98a','#4d6b3a','CH4');EN.glu=puff('#ffd166','#9a6b00','GLU');EN.bac=puff('#9be08f','#3f7d3a','BAC');
+const ITEM={leaf:spr(["......gg","....gGGg","..gGGGg.",".gGGgGg.",".gGgGGg.","gGgGGg..","g.gg....","g......."],{g:'#2f7d32',G:'#7ed957'}),
+ flake:spr([".o...o.","..o.o..","oo.R.oo","..RRR..","oo.R.oo","..o.o..",".o...o."],{o:'#2b7bb9',R:'#e74c3c'})};
+const GEM=spr(["..y..",".yYy.","yYWYy",".yYy.","..y.."],{y:'#c98a04',Y:'#ffd23f',W:'#fff'});
+const POW={
+ shield:mk(14,14,x=>{x.fillStyle='#bfe8ff';x.beginPath();x.arc(7,7,6.5,0,7);x.fill();x.strokeStyle='#2b7bb9';x.lineWidth=1;x.stroke();x.fillStyle='#6b6f76';x.beginPath();x.moveTo(2,11);x.lineTo(7,3);x.lineTo(12,11);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(5.6,5.4);x.lineTo(7,3);x.lineTo(8.4,5.4);x.fill()}),
+ loupe:mk(14,14,x=>{x.strokeStyle='#6b4226';x.lineWidth=3;x.beginPath();x.moveTo(8,8);x.lineTo(13,13);x.stroke();x.fillStyle='#bfefff';x.beginPath();x.arc(5.5,5.5,4.3,0,7);x.fill();x.strokeStyle='#2c3e50';x.lineWidth=2;x.stroke()}),
+ tree:mk(14,14,x=>{x.fillStyle='#9aa7c7';x.beginPath();x.arc(7,7,6.6,0,7);x.fill();x.fillStyle='#f4f6ff';x.beginPath();x.arc(7,7,5.6,0,7);x.fill();x.fillStyle='#7b4fb8';[[5,6,2.2],[8.5,5.5,2],[8,9,2.1]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()})})};
+function bossSpr(kind){return[0,1].map(f=>mk(36,32,x=>{
+ const C=(c,a,b,r)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()},R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+ const eyes=(a,b)=>{R('#fff',a,b,4,4);R('#fff',a+7,b,4,4);R('#111',a+2,b+1,2,3);R('#111',a+9,b+1,2,3);R('#111',a-1,b-2,5,1);R('#111',a+7,b-2,5,1)};
+ if(kind==='cat'){R('#5a3a1e',1,8,3,12);R('#5a3a1e',f?6:8,26,5,6);R('#5a3a1e',f?19:17,26,5,6);
+  R('#f0932b',3,12,23,15);for(const s of[7,12,17])R('#2b1b10',s,12,2,9);
+  C('#8e5a2b',26,14,10);R('#f0932b',20,3,4,4);R('#f0932b',29,3,4,4);C('#f0932b',27,14,7);eyes(21,11);R('#2b1b10',26,18,4,2)}
+ else if(kind==='salt'){const d='#7fb3d1',m='#dff3ff',l='#ffffff';R(d,0,12+f,5,11);R(d,31,13-f,5,11);R(d,4,9,28,20);R(m,5,10,26,18);
+  R(l,7,12,6,6);R(l,19,19,6,6);R(d,15,10,1,18);R(d,5,19,26,1);R(d,9,28,7,4);R(d,21,28,7,4);
+  R(d,9,0,18,11);R(l,10,1,16,9);R('#2b7bb9',12,4,4,3);R('#2b7bb9',20,4,4,3);R('#2b5f80',13,8,10,1);
+  x.fillStyle='#2b5f80';x.font='bold 6px monospace';x.textAlign='center';x.fillText('NaCl',18,25)}
+ else if(kind==='amoeba'){blob(x,[[18,18,12],[6,22,7],[30,20,7.5],[10,10,7],[27,10,6.5],[18,28,5]],'#d9b8f5','#8a5cc4',f);
+  C('#8a5cc4',25,21+f,6);C('#b48ae0',25,21+f,4.5);C('#5a2f94',24,20+f,1.8);
+  [[8,25],[13,27],[30,14]].forEach(([a,b])=>C('#b48ae0',a,b+f,1.5));eyes(9,11+f);R('#5a2f94',10,19+f,8,2)}
+ else{const P={smog:['#8d939a','#41464b','CO2'],ch4:['#a6c98a','#4d6b3a','CH4'],lugol:['#c9772e','#6b3a12','LUGOL'],virus:['#f29bc6','#8a2a5c','VIRUS']}[kind]||['#8d939a','#41464b',''];
+  blob(x,[[18,18,12],[7,21,7.5],[29,21,7.5],[11,11,8],[25,11,8]],P[0],P[1],f);
+  if(kind==='lugol'){C('#2a2140',27,25+f,5);C('#3d3166',26,24+f,3)}
+  if(kind==='virus')for(let a=0;a<10;a++){const c=Math.cos(a*.63+f*.3),s=Math.sin(a*.63+f*.3);R(P[1],18+c*15-1,18+s*14-1,2,2);C('#ffd23f',18+c*17,18+s*16,1.6)}
+  eyes(11,12+f);R('#111',13,21+f,10,2);
+  if(kind==='ch4'){R('#fff',14,23+f,2,2);R('#fff',20,23+f,2,2)}else if(kind==='smog'){R('#ffd23f',10,1,16,3);R('#ffd23f',10,0,2,2);R('#ffd23f',17,0,2,2);R('#ffd23f',24,0,2,2)}
+  x.fillStyle=P[1];x.font='bold 7px monospace';x.textAlign='center';x.fillText(P[2],18,31)}}))}
+const BIMG=BOSS.map(b=>bossSpr(b.kind));
+
+/* tiles per theme: 1 ground top, 2 dirt, 3 brick, 4 question, 5 used, 6 obstacle top, 7 obstacle body, 8 boss gate */
+const QM=[".####.","##..##","....##","...##.","..##..","..##..","......","..##.."];
+function tiles(th){
+ const px=(x,c,a,b,w=1,h=1)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+ const dirt=x=>{px(x,th.dirt,0,0,16,16);for(let i=0;i<9;i++)px(x,th.dirt2,(i*7+3)%14,(i*11+5)%15,2,1)};
+ const t={};
+ t[1]=mk(T,T,x=>{dirt(x);px(x,th.top,0,0,16,5);px(x,th.top2,0,5,16,1);for(let i=1;i<16;i+=4)px(x,th.top2,i,5,2,2)});
+ t[2]=mk(T,T,dirt);
+ t[3]=mk(T,T,x=>{px(x,th.brick,0,0,16,16);px(x,th.mort,0,7,16,1);px(x,th.mort,0,15,16,1);px(x,th.mort,7,0,1,7);px(x,th.mort,3,8,1,7);px(x,th.mort,12,8,1,7);px(x,'rgba(255,255,255,.18)',0,0,16,1)});
+ const box=(a,b,c,q)=>mk(T,T,x=>{px(x,a,0,0,16,16);px(x,b,1,1,14,14);px(x,c,1,1,14,1);px(x,c,1,1,1,14);if(q)QM.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='#'){px(x,'#0b4f48',i+6,j+5);px(x,'#fff',i+5,j+4)}}));else[[3,3],[11,3],[3,11],[11,11]].forEach(([i,j])=>px(x,a,i,j,2,2))});
+ t[4]=box('#0b4f48','#2bb3a3','#8ff2e4',1);t[5]=box('#4f4b45','#8a857a','#a8a397',0);
+ const O={stump:['#7a4a2a','#55311a','#d3a06b','#a8743f'],rock:['#a35a35','#7c3f22','#d38a5a','#b86f43'],chimney:['#a8473b','#6e2a22','#4a4a4f','#2c2c30'],ice:['#cdefff','#93cdee','#ffffff','#b6e2fa'],flask:['#e6f6ff','#8fbcd4','#c9a0f0','#a374d6'],wall:['#a8dc74','#5e9a34','#d4f5a8','#86c552'],crystal:['#7fe8ff','#2f97ad','#e6fbff','#a9f0ff']}[th.obs];
+ t[7]=mk(T,T,x=>{px(x,O[0],1,0,14,16);px(x,O[1],1,0,1,16);px(x,O[1],14,0,1,16);for(let i=0;i<4;i++)px(x,O[1],3+i*3,(i*5)%11,1,5);if(th.obs==='chimney'){px(x,O[1],1,7,14,1);px(x,O[1],1,15,14,1)}});
+ t[6]=mk(T,T,x=>{x.drawImage(t[7],0,0);px(x,O[2],0,0,16,5);px(x,O[3],2,1,12,3);px(x,O[2],5,2,6,1);px(x,O[1],0,5,16,1)});
+ t[8]=mk(T,T,x=>{px(x,'#22313f',0,0,16,16);[1,6,11].forEach(i=>{px(x,'#95a5a6',i,0,3,16);px(x,'#cfd8dc',i,0,1,16)});px(x,'#e74c3c',0,7,16,2)});
+ /* secret tunnel + underground rock (same look in every theme) */
+ t[9]=mk(T,T,x=>{px(x,'#3b3150',0,0,16,16);px(x,'#2a2238',0,0,16,1);px(x,'#2a2238',0,8,16,1);px(x,'#2a2238',5,0,1,8);px(x,'#2a2238',11,8,1,8);px(x,'#54486e',1,1,4,1);px(x,'#54486e',7,9,4,1)});
+ t[10]=mk(T,T,x=>{px(x,'#2d4a5e',0,0,16,16);px(x,'#5d8aa8',0,1,16,6);px(x,'#9cc3dc',0,2,16,1);px(x,'#e8a33d',2,3,2,2);px(x,'#e8a33d',12,3,2,2);px(x,'#3f6a85',0,8,16,8);px(x,'#6f9dbb',3,8,3,8);px(x,'#2d4a5e',0,7,16,1)});
+ t[11]=mk(T,T,x=>{px(x,'#3f6a85',0,0,16,16);px(x,'#6f9dbb',3,0,3,16);px(x,'#2d4a5e',0,0,1,16);px(x,'#2d4a5e',15,0,1,16);px(x,'#2d4a5e',0,10,16,1)});
+ /* heart block: tap it from below to win a life */
+ t[12]=mk(T,T,x=>{x.drawImage(box('#7a1f3d','#e84a6f','#ffb3c6',0),0,0);[".##.##.","#######","#######",".#####.","..###..","...#..."].forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='#'){px(x,'#7a1f3d',i+5,j+6);px(x,'#fff',i+4,j+5)}}))});
+ /* red block: a missed question comes back here */
+ t[13]=mk(T,T,x=>{px(x,'#5e0f17',0,0,16,16);px(x,'#e0433f',1,1,14,14);px(x,'#ff9e8f',1,1,14,1);px(x,'#ff9e8f',1,1,1,14);QM.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='#'){px(x,'#5e0f17',i+6,j+5);px(x,'#fff',i+5,j+4)}}))});
+ /* spring, crumbling block */
+ t[14]=mk(T,T,x=>{px(x,'#3d3d46',2,13,12,3);for(let i=0;i<3;i++){px(x,'#9aa3ad',3,5+i*3,10,1);px(x,'#cfd6dd',4,6+i*3,8,1)}px(x,'#d84a3a',0,1,16,4);px(x,'#ff8a73',1,1,14,1)});
+ t[15]=mk(T,T,x=>{px(x,th.brick,0,0,16,16);px(x,'rgba(0,0,0,.35)',0,0,16,1);[[3,2,1,6],[4,8,5,1],[10,3,1,5],[9,8,1,6],[12,11,3,1]].forEach(([a,b,w,h])=>px(x,'rgba(0,0,0,.5)',a,b,w,h));px(x,'rgba(255,255,255,.2)',1,1,14,1)});
+ return t}
+const TILES=TH.map(tiles);
+const GRAD=TH.map(th=>{const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,th.sky[0]);g.addColorStop(1,th.sky[1]);return g});
+
+/* secret level: unlock state (all collectibles of each of the 4 levels, any difficulty) */
+var ALL=store.get(KEYP+'all',{});
+function unlocked(){return[0,1,2,3].every(i=>ALL[i])}
+function lockCard(){const n=[0,1,2,3].filter(i=>ALL[i]).length;
+ return'<button class="lv lock" type="button" disabled><i style="background:linear-gradient(#0b2140,#1c5470 70%,#5fd6e6 70%,#5fd6e6 80%,#24496a 80%)"></i><div><small>🔒 '+L().secCh+'</small><strong>'+L().secLock+'</strong><small>'+L().secProg.replace('{n}',n)+'</small></div></button>'}
+/* flying monsters of the secret level: hover, then swoop at the player */
+function flyStep(e,p){e.t++;
+ if(e.sw>0){e.sw++;const f=Math.sin(Math.PI*e.sw/110);e.x=e.bx+(e.tx-e.bx)*f;e.y=e.by+(e.ty-e.by)*f;if(e.sw>=110)e.sw=0}
+ else{e.x=e.bx+Math.sin(e.t/50)*24;e.y=e.by+Math.sin(e.t/23)*8;e.dir=Math.cos(e.t/50)>0?1:-1;
+  if(e.t%[230,175,130][diff]===0&&Math.abs(p.x-e.x)<150){e.sw=1;e.bx=e.x;e.by=e.y;e.tx=p.x;e.ty=Math.min(p.y,(GR-1)*T)}}}
+function crystal(cx){
+ layer(.1,cx,140,(x,i)=>{ctx.fillStyle='#16385a';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+70,0);ctx.lineTo(x+40+hs(i)*20,40+hs(i+1)*40);ctx.fill()});
+ for(let k=0;k<3;k++){const x=((k*150-cx*.15)%480+480)%480-40;ctx.fillStyle='rgba(150,230,255,'+(.08+.04*Math.sin(tick/40+k))+')';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+40,0);ctx.lineTo(x+90,VH);ctx.lineTo(x+30,VH);ctx.fill()}
+ layer(.3,cx,110,(x,i)=>{const h=50+hs(i)*70;rect('#1f4c6e',x,VH-h,60,h);rect('#2a6189',x+6,VH-h,10,h)});
+ layer(.45,cx,70,(x,i)=>{const y=120+hs(i+3)*60;ctx.fillStyle='rgba(127,232,255,'+(.5+.3*Math.sin(tick/25+i))+')';ctx.beginPath();ctx.moveTo(x+10,y);ctx.lineTo(x+16,y-14);ctx.lineTo(x+22,y);ctx.fill()})}
+/* notions of each level, for the summary sheet: [fr, en, test on the French question (none = everything else)] */
+const NOTIONS=[
+ [['Démarche expérimentale (hypothèse, témoin)','Scientific method (hypothesis, control)',/hypothèse|témoin|démarche|variable|flacon|plusieurs fois|contredit|conclure solidement/i],['Critères du vivant','Criteria of life',null]],
+ [['Éléments chimiques du vivant','Chemical elements of life',/éléments? chimiques?|H₂O|molécule d'eau/i],['Tailles','Sizes',/taille/i],['Niveaux d’organisation','Levels of organisation',null]],
+ [['Tests colorés','Colour tests',/Biuret|iodée|Fehling|papier|réactif|teste/i],['Alimentation et effort','Food and exercise',/aliment|sportif|course|musculation/i],['Rôles des macromolécules','Roles of macromolecules',/rôle|servent|sert |membranes/i],['Composition des macromolécules','What macromolecules are made of',null]],
+ [['Mesures et tailles réelles','Measurements and real sizes',/taille|mesure|µm|micromètre|combien de fois/i],['Microscope et préparation','Microscope and slide preparation',/microscope|lame|lamelle|objectif|oculaire|méthylène|grossissement/i],['Procaryotes et eucaryotes','Prokaryotes and eukaryotes',/procaryote|eucaryote|bactérie|noyau/i],['Structures de la cellule','Cell structures',null]]];
+/* ---------- "my mistakes": missed questions are kept per level until they are answered right ---------- */
+var ERR=store.get(KEYP+'err',{});
+const qKey=q=>q[0];
+function errAdd(li,q){const a=ERR[li]=ERR[li]||[];if(!a.some(x=>qKey(x)===qKey(q))){a.push(q.slice(0,6));if(a.length>40)a.shift();store.set(KEYP+'err',ERR)}}
+function errDel(li,q){const a=ERR[li];if(!a)return;const n=a.length;ERR[li]=a.filter(x=>qKey(x)!==qKey(q));if(ERR[li].length!==n)store.set(KEYP+'err',ERR)}
+function startErr(li){const e=(ERR[li]||[]).slice();if(!e.length)return;start(li);S.errMode=1;S.qList=shuffle(e);S.need=Math.min(8,e.length);
+ /* keep only as many "?" blocks as there are mistakes to work on */
+ let k=0;for(let tx=0;tx<MW;tx++)for(let ty=0;ty<MH;ty++){const i=ty*MW+tx;if(S.m[i]===4){k++;if(k>S.need)S.m[i]=3}}
+ toast(L().errStart.replace('N',e.length),5000);hud()}
+function errUI(){const rows=LEVELS.map((l,i)=>[i,(ERR[i]||[]).length]).filter(([i,n])=>n>0&&(!LEVELS[i].secret||unlocked()));
+ $('eBox').hidden=!rows.length;$('eT').textContent=L().errT;
+ $('eLv').innerHTML=rows.map(([i,n])=>'<button type="button" class="btn alt" data-i="'+i+'">'+LEVELS[i].name[lang]+' · '+n+' '+(n>1?L().errN2:L().errN1)+'</button>').join('')}
+$('eLv').onclick=e=>{const b=e.target.closest('button');if(b){initAudio();startErr(+b.dataset.i)}};
+/* ---------- end-of-game summary sheet: results by notion ---------- */
+function notionOf(li,q){if(LEVELS[li].secret){const s=q.lv!=null?q.lv:LEVELS.findIndex(l=>!l.secret&&l.qs.some(x=>x[0]===q[0]));return s>=0?LEVELS[s].name[lang]:'—'}
+ const N=NOTIONS[li]||[];for(const n of N)if(!n[2]||n[2].test(q[0]))return n[lang==='fr'?0:1];return'—'}
+function bilanHtml(){const li=S.li,T={},order=[];
+ for(const e of S.log){const k=notionOf(li,e.q);if(!T[k]){T[k]={a:0,r:0};order.push(k)}T[k].a++;if(e.ok)T[k].r++}
+ if(!order.length)return'';let worst=null;
+ const rows=order.map(k=>{const t=T[k],p=t.r/t.a,c=p>=.8?'ok':p>=.5?'mid':'low';if(!worst||p<worst[1])worst=[k,p];
+  return'<li class="'+c+'"><span>'+k+'</span><i><b style="width:'+Math.round(p*100)+'%"></b></i><em>'+t.r+' / '+t.a+'</em><small>'+(c==='ok'?L().bOk:c==='mid'?L().bMid:L().bLow)+'</small></li>'}).join('');
+ return'<h3>'+L().bT+'</h3><ul class="bil">'+rows+'</ul>'+(worst&&worst[1]<.8?'<p class="hint">'+L().bTip.replace('X',worst[0])+'</p>':'<p class="hint">'+L().bAll+'</p>')}
+/* ---------- paid hint: spend 5 collected items to remove one wrong answer ---------- */
+const HCOST=5;
+const coins=()=>S?S.items-(S.spent||0):0;
+function hintUI(){const b=$('qHint');if(!S||!cur){b.hidden=true;return}b.hidden=false;const c=coins();
+ b.textContent=L().hintB.replace('N',HCOST).replace('M',c);b.disabled=cur.done||cur.hinted||c<HCOST}
+$('qHint').onclick=()=>{if(!cur||cur.done||cur.hinted||coins()<HCOST)return;
+ const wrong=[...$('qOpts').children].filter(b=>+b.dataset.i!==0&&!b.disabled);if(!wrong.length)return;
+ const w=pick(wrong);w.disabled=true;w.classList.add('gone');S.spent=(S.spent||0)+HCOST;cur.hinted=1;beep('coin');hintUI();hud();
+ const f=[...$('qOpts').children].find(b=>!b.disabled);f&&f.focus()};
+/* ---------- badges ---------- */
+const BADGES=[
+ ['perfect','🎯','Sans faute','Flawless','Finir un niveau avec 100 % de bonnes réponses.','Finish a level with 100% right answers.'],
+ ['streak10','🔥','En feu','On fire','Répondre juste 10 fois d’affilée.','Answer 10 questions right in a row.'],
+ ['nohit','🛡️','Intouchable','Untouchable','Finir un niveau sans perdre de vie.','Finish a level without losing a life.'],
+ ['allgems','💎','Chercheur d’or','Gold digger','Trouver toutes les pépites d’un niveau.','Find every gem in a level.'],
+ ['allitems','🧺','Collectionneur','Collector','Ramasser tous les objets d’un niveau.','Pick up every item in a level.'],
+ ['boss','👑','Dompteur','Tamer','Battre un boss sans aucune erreur.','Beat a boss without a single mistake.'],
+ ['tunnel','🕳️','Spéléologue','Caver','Traverser un souterrain secret.','Get through a secret underground.'],
+ ['speed','⚡','Éclair','Lightning','Finir un niveau en moins de 3 minutes.','Finish a level in under 3 minutes.'],
+ ['hard','💪','Costaud','Tough','Finir un niveau en mode Difficile.','Finish a level in Hard mode.'],
+ ['secret','🗝️','Explorateur','Explorer','Débloquer le niveau secret.','Unlock the secret level.'],
+ ['errfix','📝','Persévérant','Persistent','Corriger 3 erreurs dans une partie « Mes erreurs ».','Fix 3 mistakes in one “My mistakes” game.'],
+ ['style','🎩','Stylé','Stylish','Gagner 5 accessoires.','Win 5 accessories.'],
+ ['chrono','⏱️','Rapide','Quick','Faire 10 bonnes réponses au défi chrono.','Get 10 right answers in the timed challenge.']];
+var BDG=store.get(KEYP+'badges',[]);
+function award(id){if(BDG.includes(id))return null;BDG.push(id);store.set(KEYP+'badges',BDG);const b=BADGES.find(b=>b[0]===id);return b}
+const bName=b=>b[0]?b[1]+' '+b[lang==='fr'?2:3]:'';
+function badgesAtEnd(won){const got=[],A=id=>{const b=award(id);if(b)got.push(b)};
+ if(S.maxStreak>=10)A('streak10');
+ if(won&&S.errMode){if(S.log.filter(e=>e.ok).length>=3)A('errfix')}
+ else if(won){if(S.asked>=8&&S.right===S.asked)A('perfect');if(!S.hits)A('nohit');if(S.gems.length&&S.gemsN>=S.gems.length)A('allgems');
+  if(S.itS>=S.itTot)A('allitems');if(S.boss.dead&&!S.bossWrong)A('boss');if(S.time/60<180)A('speed');if(diff===2)A('hard');if(unlocked())A('secret')}
+ if(OWN.length>=5)A('style');return got}
+function badgeUI(){$('bdT').textContent=L().bdT+' · '+BDG.length+' / '+BADGES.length;
+ $('bdList').innerHTML=BADGES.map(b=>{const on=BDG.includes(b[0]),fr=lang==='fr';return'<div class="bd'+(on?' on':'')+'"><i aria-hidden="true">'+b[1]+'</i><b>'+b[fr?2:3]+'</b><small>'+b[fr?4:5]+'</small></div>'}).join('')}
+/* ---------- timed challenge: as many right answers as possible in 60 s ---------- */
+let CH=null;
+function chronoUI(){$('cT').textContent=L().cT;$('cGo').textContent=L().cGo;
+ const sel=$('cSel'),v=sel.value;sel.innerHTML='<option value="all">'+L().cAll+'</option>'+LEVELS.map((l,i)=>(!l.secret?'<option value="'+i+'">'+l.name[lang]+'</option>':'')).join('');if(v)sel.value=v;
+ const bc=store.get(KEYP+'chrono',{})[sel.value];$('cBest').textContent=bc?L().best+' : '+bc:''}
+$('cSel').onchange=chronoUI;
+function chronoPool(k){const ls=k==='all'?[0,1,2,3]:[+k];return shuffle(ls.flatMap(i=>LEVELS[i].qs.concat((LEVELS[i].gen||[]).flatMap(f=>[f(),f(),f()]))))}
+$('cGo').onclick=()=>{initAudio();const k=$('cSel').value;CH={k,pool:chronoPool(k),i:0,pts:0,n:0,t0:performance.now(),dur:60000,busy:0,end:0};mode='chrono';show('chrono');$('cStop').textContent=L().cStop;chronoQ();chronoTick();
+ clearInterval(CH.tm);CH.tm=setInterval(chronoTick,100)};
+function chronoTick(){if(!CH)return;const left=Math.max(0,CH.dur-(performance.now()-CH.t0));$('cBar').style.width=(left/CH.dur*100)+'%';
+ $('cTag').textContent='⏱ '+Math.ceil(left/1000)+' s · '+L().cPts.replace('N',CH.pts);if(left<=0&&!CH.end)chronoEnd()}
+function chronoQ(){const q=CH.pool[CH.i%CH.pool.length];CH.i++;CH.q=q;CH.busy=0;const o=lang==='fr'?0:3;$('cQ').textContent=q[o];$('cFb').textContent='';
+ $('cOpts').innerHTML='';shuffle(q[o+1].map((_,i)=>i)).forEach((i,n)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.dataset.i=i;
+  const s=document.createElement('span');s.textContent=n+1;b.append(s,document.createTextNode(q[o+1][i]));b.onclick=()=>chronoAns(i);$('cOpts').append(b)});
+ const f=$('cOpts').firstChild;f&&f.focus()}
+function chronoAns(i){if(!CH||CH.busy||CH.end)return;CH.busy=1;CH.n++;const ok=i===0,o=lang==='fr'?0:3;
+ [...$('cOpts').children].forEach(b=>{b.disabled=true;const k=+b.dataset.i;if(k===0)b.classList.add('ok');else if(k===i)b.classList.add('no')});
+ if(ok){CH.pts++;beep('ok')}else{beep('no');$('cFb').textContent=L().answer+CH.q[o+1][0]}chronoTick();
+ setTimeout(()=>{if(CH&&!CH.end)chronoQ()},ok?450:1600)}
+function chronoEnd(){CH.end=1;clearInterval(CH.tm);const best=store.get(KEYP+'chrono',{}),old=best[CH.k]||0;if(CH.pts>old){best[CH.k]=CH.pts;store.set(KEYP+'chrono',best)}
+ let msg=L().cEnd.replace('N',CH.pts).replace('M',CH.n)+(CH.pts>old?' '+L().cRec:'');if(CH.pts>=10){const b=award('chrono');if(b)msg+=' 🏅 '+L().bdNew+' '+bName(b)}
+ $('cQ').textContent=msg;$('cOpts').innerHTML='';$('cFb').textContent='';beep('win');
+ const r=document.createElement('button');r.type='button';r.className='btn';r.textContent=L().retry;r.onclick=()=>$('cGo').click();$('cOpts').append(r);r.focus()}
+$('cStop').onclick=()=>{if(CH){clearInterval(CH.tm);CH=null}S=null;openMenu()};
+/* ---------- red blocks: a missed question comes back further on; the gate stays shut until it is answered right ---------- */
+const redoN=()=>S&&S.redo?Object.keys(S.redo).length:0;
+function redoSpawn(q){
+ const pc=Math.floor(S.p.x/T),A=S.arena,taken=Object.keys(S.redo).map(Number);
+ const free=c=>[-1,0,1].every(d=>S.m[GR*MW+c+d]===1&&[3,4,5,6,7,8,9,10].every(y=>!S.m[y*MW+c+d]))&&!taken.some(r=>Math.abs(r-c)<3);
+ let c=-1;
+ for(let k=pc+10;k<A.g-2&&c<0;k++)if(free(k))c=k;
+ for(let k=pc+3;k<pc+10&&k<A.g-2&&c<0;k++)if(free(k))c=k;
+ for(let k=pc-4;k>14&&c<0;k--)if(free(k))c=k;
+ if(c<0)c=A.a+10;
+ S.m[7*MW+c]=13;S.redo[c]=q}
+/* the retake: another question on the same notion when there is one, a fresh example for generated questions, else the same one */
+function redoVariant(q){
+ if(q.g){const n=q.g();n.g=q.g;if(q.lv!=null)n.lv=q.lv;return n}
+ if(S.errMode)return q;
+ const nt=notionOf(S.li,q);if(nt==null)return q;
+ const seen=x=>S.log.some(e=>qKey(e.q)===qKey(x))||S.qList.slice(S.qi).some(y=>qKey(y)===qKey(x));
+ const c=LEVELS[S.li].qs.filter(x=>qKey(x)!==qKey(q)&&notionOf(S.li,x)===nt&&!seen(x));
+ return c.length?pick(c):q}
+function redoDir(){const ks=Object.keys(S.redo).map(Number);if(!ks.length)return'';const pc=S.p.x/T;const n=ks.reduce((a,b)=>Math.abs(b-pc)<Math.abs(a-pc)?b:a);return n>pc?' →':' ←'}
+/* ---------- moving platforms, springs (tile 14), crumbling blocks (tile 15), hidden blocks (tile 16) ---------- */
+function platMove(){
+ for(const P of S.plats){P.ph+=P.sp;const k=(1-Math.cos(P.ph))/2,nx=P.x0+k*P.dx,ny=P.y0+k*P.dy;P.vx=nx-P.x;P.vy=ny-P.y;P.x=nx;P.y=ny}
+ const p=S.p,P=S.onPl;if(P){p.x+=P.vx;p.y+=P.vy;if(busy(p)){p.x-=P.vx;p.y-=P.vy}}}
+function platLand(p){
+ S.onPl=null;if(p.vy<0||S.ug)return;
+ for(const P of S.plats)if(p.x+p.w>P.x+1&&p.x<P.x+P.w-1&&p.y+p.h>=P.y&&p.y+p.h-p.vy-Math.max(0,P.vy)<=P.y+4){p.y=P.y-p.h;p.vy=0;p.onG=1;S.onPl=P;break}}
+function feet(p){
+ if(!p.onG||S.onPl)return;
+ const fy=Math.floor((p.y+p.h+1)/T),c=Math.floor((p.x+p.w/2)/T);
+ if(S.m[fy*MW+c]===14){p.vy=-10.5;p.onG=0;p.coy=0;p.j2=1;p.sprg=1;S.bump={tx:c,ty:fy,t:8};beep('jump');return}
+ for(let tx=Math.floor(p.x/T);tx<=Math.floor((p.x+p.w-1)/T);tx++){const k=fy*MW+tx;if(S.m[k]===15&&!S.crum[k])S.crum[k]={t:26,r:0}}}
+function crumbleStep(){
+ for(const k in S.crum){const c=S.crum[k],tx=k%MW,ty=k/MW|0;
+  if(c.t>0){if(--c.t===0){S.m[k]=0;burst(tx*T+8,ty*T+4,TH[S.th].brick||'#a86',8);beep('bump');c.r=300}}
+  else if(--c.r<=0&&!ov(S.p,tx*T,ty*T,T,T)){S.m[k]=15;delete S.crum[k]}}}
+function drawPlats(cx,th){
+ for(const P of S.plats){const X=Math.round(P.x-cx),Y=Math.round(P.y);if(X<-60||X>VW)continue;
+  rect(th.dirt,X,Y,P.w,8);rect(th.top,X,Y,P.w,3);rect('rgba(255,255,255,.25)',X,Y,P.w,1);rect('rgba(0,0,0,.3)',X,Y+7,P.w,1);rect('rgba(0,0,0,.3)',X+P.w/2-1,Y+3,2,4)}}
+/* ---------- new powers: immunity/ozone star (5 right answers in a row), dash, glide ---------- */
+POW.dash=mk(14,14,x=>{x.fillStyle='#fff';x.beginPath();x.arc(7,7,6.5,0,7);x.fill();x.strokeStyle='#2b7bb9';x.lineWidth=1;x.stroke();x.fillStyle='#ff7a1a';[3,7].forEach(a=>{x.beginPath();x.moveTo(a,3.5);x.lineTo(a+4,7);x.lineTo(a,10.5);x.lineTo(a+1.5,7);x.fill()})});
+POW.bubble=mk(14,14,x=>{x.fillStyle='rgba(190,235,255,.6)';x.beginPath();x.arc(7,7,6.3,0,7);x.fill();x.strokeStyle='#3d9fd6';x.lineWidth=1;x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(4.8,4.6,1.7,0,7);x.fill()});
+function drawPowers(p,px,py){
+ if(p.dsh>0){for(let i=1;i<4;i++){ctx.globalAlpha=.3/i;ctx.drawImage((p.dir>0?PL:PLf)[2],px-1-p.dir*i*7,py-1)}ctx.globalAlpha=1}
+ if(S.bub>0&&keys.jump&&!p.onG&&p.vy>=1){circ('rgba(200,240,255,.2)',px+5,py+6,12);ctx.strokeStyle='rgba(160,225,255,.9)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(px+5,py+6,12,0,7);ctx.stroke()}
+ if(S.star>0&&!(S.star<120&&Math.floor(tick/6)%2)){ctx.strokeStyle=['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff'][Math.floor(tick/5)%5];ctx.lineWidth=2;ctx.beginPath();ctx.arc(px+5,py+8,12,0,7);ctx.stroke()}}
+/* ---------- level generation ---------- */
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* difficulty: platform game only, questions unchanged */
+const DIFF=[
+ {hearts:5,max:5,es:.3,foe:.45,gap:0,hx:-1,fall:0,inv:140,extra:0,bs:.45,cool:200,ps:1.3},
+ {hearts:3,max:5,es:.5,foe:1,gap:1,hx:0,fall:1,inv:100,extra:0,bs:.7,cool:150,ps:1.8},
+ {hearts:2,max:3,es:.85,foe:1,gap:2,hx:1,fall:1,inv:80,extra:1,bs:1,cool:105,ps:2.4}];
+let diff=store.get('s4q-diff',1);
+const bestKey=li=>diff===1?li:li+'-'+diff;
+/* secret underground, built in the unused right part of the map (columns U0..U0+UW-1) */
+const U0=300,UW=100;
+function under(R,set,items,ents,li){
+ const fire=[],gr=[],E=U0+UW-1,sp=[.03,.036,.044][diff];
+ for(let x=U0;x<=E;x++){set(x,0,9);set(x,1,9)}
+ for(let y=0;y<MH;y++){set(U0,y,9);set(E,y,9)}
+ const fl=(a,b)=>{for(let x=a;x<b;x++)for(let y=GR;y<MH;y++)set(x,y,9)};
+ const it=(x,y)=>items.push({x:x*T+4,y:y*T+4,on:1});
+ const fb=x=>fire.push({x:x-4,y:999,ph:R()*6.28,sp:sp*(.85+R()*.3)});
+ fl(U0+1,U0+9);for(let i=0;i<3;i++)it(U0+4+i,9);let x=U0+9;
+ const order=[0,1,2,3,0,1,2,3,1].sort(()=>R()-.5);
+ for(const k of order){if(x>E-24)break;
+  if(k===0){const g=diff===0?2:3;for(let i=0;i<g;i++)it(x+i,6);fb((x+g/2)*T);fl(x+g,x+g+5);x+=g+5}
+  else if(k===1){fl(x,x+8);gr.push({x:x+4,ph:R()*6.28,sp:sp*.7,len:16});for(let i=0;i<3;i++)it(x+i+1,9);it(x+6,9);x+=8}
+  else if(k===2){set(x+2,8,9);set(x+3,8,9);it(x+2,7);it(x+3,7);fb(x*T+12);fb((x+5)*T+4);fl(x+6,x+10);x+=10}
+  else{fl(x,x+11);for(let i=0;i<3;i++){set(x+3+i,8,9);it(x+3+i,7)}gm2(x+4);ents.push({x:(x+8)*T,y:(GR-1)*T+4,w:14,h:12,vx:0,vy:0,dir:-1,dead:0});x+=11}}
+ function gm2(c){for(let i=0;i<2;i++)it(c+i,4)}
+ fl(x,E);
+ for(let r=6;r<=9;r++)for(let c=E-13;c<E-9;c++)it(c,r);
+ for(let i=0;i<2;i++){set(E-5+i,GR-2,10);set(E-5+i,GR-1,11)}
+ return{fire,gr,out:E-5}}
+function build(li){
+ const D=DIFF[diff];
+ const R=rng(li*977+31+Math.floor(Math.random()*4)*7),m=new Uint8Array(MW*MH),ents=[],items=[],pows=[],gems=[];
+ const set=(x,y,t)=>{if(x>=0&&x<MW&&y>=0&&y<MH)m[y*MW+x]=t};
+ const ground=(a,b)=>{for(let x=a;x<b;x++){set(x,GR,1);for(let y=GR+1;y<MH;y++)set(x,y,2)}};
+ const col=(x,h)=>{for(let y=0;y<h;y++)set(x,GR-1-y,y===h-1?6:7)};
+ const it=(x,y)=>items.push({x:x*T+4,y:y*T+4,on:1});
+ const gm=(x,y)=>{if(R()<.7)gems.push({x:x*T+5,y:y*T+5,on:1})};
+ const pw=(x,y,k)=>pows.push({x:x*T+1,y:y*T+7,k,on:1});
+ const foe=x=>R()<D.foe&&ents.push({x:x*T,y:(GR-1)*T+4,w:14,h:12,vx:0,vy:0,dir:-1,dead:0});
+ const stair=(x,hs)=>hs.forEach((h,i)=>{for(let y=0;y<h;y++)set(x+i,GR-1-y,3)});
+ const PK=li>=2?['loupe','tree','shield','tree']:['loupe','shield','loupe','shield'];
+ const plats=[],plat=(x0,y0,dx,dy,sp)=>plats.push({x0,y0,dx,dy,sp,ph:0,w:48,h:8,x:x0,y:y0,vx:0,vy:0});
+ /* one of each new obstacle per level: spring over a high wall, moving platform over a pit, crumbling bridge, lift up a wall */
+ const nw=['spring','mover','crumble','lift'].sort(()=>R()-.5);
+ const special=(s,x)=>{
+  if(s==='spring'){ground(x,x+11);set(x+3,GR-1,14);col(x+6,5);col(x+7,5);it(x+6,GR-6);it(x+7,GR-6);it(x+3,4);it(x+4,3);gm(x+5,2);return x+11}
+  if(s==='mover'){ground(x,x+2);ground(x+8,x+12);plat((x+2)*T,GR*T-6,3*T,0,.025);it(x+4,8);it(x+5,8);gm(x+5,5);return x+12}
+  if(s==='crumble'){ground(x,x+2);for(let i=2;i<8;i++)set(x+i,GR,15);ground(x+8,x+11);for(let i=3;i<7;i++)it(x+i,GR-2);gm(x+5,6);return x+11}
+  ground(x,x+11);for(let i=7;i<9;i++)for(let y=0;y<6;y++)set(x+i,GR-1-y,3);plat((x+4)*T,GR*T-3,0,-93,.018);it(x+7,GR-7);it(x+8,GR-7);gm(x+5,3);return x+11};
+ ground(0,14);let x=14,tubeIn=0,tubeOut=0;
+ for(let q=0;q<8;q++){
+  const n=1+(R()*2|0)+(q>4?1:0);
+  for(let f=0;f<n;f++){
+   if(f===0&&q>=1&&nw.length){x=special(nw.shift(),x);continue}
+   if(f>0&&x+(8-q)*21+46>U0)break;
+   const k=R();
+   if(k<0.22){const g=D.gap===0?2:D.gap===1?2+(R()<0.35+li*0.1?1:0):3+(R()<.4?1:0);for(let i=0;i<g;i++)it(x+i,8);gm(x+1,5);ground(x+g,x+g+5);if(D.extra&&R()<.5)foe(x+g+3);x+=g+5}
+   else if(k<0.42){ground(x,x+9);const h=Math.max(1,Math.min(D.hx<0?2:3,1+(R()*2|0)+(D.hx>0?1:li>1&&R()<.4?1:0)));col(x+3,h);col(x+4,h);it(x+3,GR-2-h);it(x+4,GR-2-h);gm(x+4,GR-5-h);if(R()<.6)foe(x+7);x+=9}
+   else if(k<0.62){ground(x,x+10);for(let i=0;i<4;i++){set(x+2+i,8,3);it(x+2+i,7)}gm(x+3,4);gm(x+4,4);if(R()<.7)foe(x+7);x+=10}
+   else if(k<0.8){ground(x,x+10);stair(x+1,[1,2,3,3,2,1]);for(let i=0;i<2;i++)it(x+3+i,GR-5);gm(x+4,3);x+=10}
+   else{ground(x,x+11);foe(x+5);if(D.extra||li>=1&&R()<.6)foe(x+9);for(let i=0;i<4;i++)it(x+3+i,9);gm(x+6,6);x+=11}
+  }
+  ground(x,x+9);
+  if(R()<.5){set(x+3,7,3);set(x+4,7,4);set(x+5,7,3)}else set(x+4,7,4);
+  if(LEVELS[li].secret){for(let i=5;i<8;i++){set(x+i,5,3);it(x+i,4)}const SE=SEC_EN.fly[q%SEC_EN.fly.length],fy=(2+(R()*3|0))*T;ents.push({fly:1,k:SE,x:(x+1)*T,y:fy,bx:(x+1)*T,by:fy,w:14,h:12,vx:0,vy:0,dir:-1,dead:0,t:R()*300|0,sw:0});ents.forEach(e=>{if(!e.fly&&!e.k)e.k=SEC_EN.ground[(e.x/T|0)%SEC_EN.ground.length]})}
+  if(q===1||q===3||q===5)pw(x+7,9,PK[(q-1)/2]);
+  if(q===0||q===4)set(x+7,7,12);if(q===3||q===7)set(x+1,7,16);if(q===2)pw(x+6,9,'dash');if(q===6)pw(x+6,9,'bubble');
+  if(q===2||q===6){for(let i=0;i<2;i++){set(x+1+i,GR-2,10);set(x+1+i,GR-1,11)}if(q===2)tubeIn=x+1;else tubeOut=x+1}
+  x+=9;
+ }
+ /* boss arena, closed by a gate until the boss is beaten */
+ ground(x,x+5);pw(x+2,9,PK[3]);x+=5;
+ const a=x,g=x+22;ground(a,g);
+ for(let i=0;i<3;i++){set(a+4+i,8,3);set(a+14+i,8,3)}
+ for(let y=0;y<GR;y++)set(g,y,8);
+ ground(g,g+18);
+ const boss={x:(a+16)*T,y:GR*T-26,w:30,h:26,vx:0,vy:0,dir:-1,hp:LEVELS[li].secret?5:3,hp0:LEVELS[li].secret?5:3,on:0,cool:90,flash:0,hitCd:0,rage:0,dead:0,gone:0};
+ const und=under(R,set,items,ents,li);
+ return{m,ents,its:items,pows,gems,plats,boss,arena:{a,g},end:g+18,goal:g+10,under:und,tubeIn,tubeOut}}
+
+/* ---------- state ---------- */
+let S=null,mode='menu',tick=0;
+const keys={left:0,right:0,jump:0,hit:0,down:0,dash:0};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(li){
+ const lv=build(li);
+ S={li,th:LEVELS[li].th,...lv,p:{x:3*T,y:(GR-1)*T,w:10,h:15,vx:0,vy:0,dir:1,onG:0,coy:0,jb:0,inv:0,anim:0},
+  D:DIFF[diff],hearts:DIFF[diff].hearts,items:0,gemsN:0,score:0,qList:shuffle(LEVELS[li].qs.concat((LEVELS[li].gen||[]).flatMap(f=>[f(),f()].map(q=>(q.g=f,q))))),qi:0,bList:shuffle(BOSSQ[li]),bi:0,
+  found:0,asked:0,right:0,miss:[],cx:0,safe:{x:3*T,y:(GR-1)*T},parts:[],shots:[],bump:null,shield:0,tree:0,loupe:0,t:0,time:0,open:0,ug:0,pipe:null,seenPipe:0,secret:0,itS:0,need:8,log:[],errMode:0,redo:{},crum:{},star:0,dash:0,bub:0};S.itTot=S.its.filter(o=>o.x<U0*T).length;
+ mode='play';show(null);toast('');hud()}
+const sol=(tx,ty)=>{if(S.ug?(tx<U0||tx>=U0+UW):(tx<0||tx>=S.end))return true;if(ty<0||ty>=MH)return false;{const v=S.m[ty*MW+tx];return v===16?!!S.up:v>0}};
+const busy=o=>{for(let tx=Math.floor(o.x/T);tx<=Math.floor((o.x+o.w-1)/T);tx++)for(let ty=Math.floor(o.y/T);ty<=Math.floor((o.y+o.h-1)/T);ty++)if(sol(tx,ty))return true;return false};
+const ov=(p,x,y,w,h)=>p.x<x+w&&p.x+p.w>x&&p.y<y+h&&p.y+p.h>y;
+function moveX(o){o.x+=o.vx;o.wall=0;const a=Math.floor(o.y/T),b=Math.floor((o.y+o.h-1)/T);
+ if(o.vx>0){const tx=Math.floor((o.x+o.w-1)/T);for(let ty=a;ty<=b;ty++)if(sol(tx,ty)){o.x=tx*T-o.w;o.vx=0;o.wall=1;break}}
+ else if(o.vx<0){const tx=Math.floor(o.x/T);for(let ty=a;ty<=b;ty++)if(sol(tx,ty)){o.x=(tx+1)*T;o.vx=0;o.wall=1;break}}}
+function moveY(o){o.y+=o.vy;o.onG=0;let hit=null;const a=Math.floor(o.x/T),b=Math.floor((o.x+o.w-1)/T);
+ if(o.vy>0){const ty=Math.floor((o.y+o.h-1)/T);for(let tx=a;tx<=b;tx++)if(sol(tx,ty)){o.y=ty*T-o.h;o.vy=0;o.onG=1;break}}
+ else if(o.vy<0){const ty=Math.floor(o.y/T);for(let tx=a;tx<=b;tx++)if(sol(tx,ty)){o.y=(ty+1)*T;o.vy=0;const c=Math.floor((o.x+o.w/2)/T);hit=sol(c,ty)?{tx:c,ty}:{tx,ty};break}}
+ return hit}
+const burst=(x,y,c,n=8)=>{for(let i=0;i<n;i++)S.parts.push({x,y,vx:Math.cos(i/n*6.28)*1.6,vy:Math.sin(i/n*6.28)*1.6-1,t:26,c})};
+function update(){
+ const p=S.p,th=TH[S.th];S.t++;
+ if(S.pipe){const P=S.pipe;p.vx=p.vy=0;p.y+=P.dy;S.time++;if(--P.t<=0)P.then();S.cx=camX();return}
+ platMove();crumbleStep();
+ if(keys.left&&!keys.right){p.vx-=.32;p.dir=-1}else if(keys.right&&!keys.left){p.vx+=.32;p.dir=1}else{p.vx*=.78;if(Math.abs(p.vx)<.05)p.vx=0}
+ p.vx=Math.max(-2.4,Math.min(2.4,p.vx));
+ if(keys.hit){p.jb=7;keys.hit=0}else if(p.jb>0)p.jb--;
+ if(p.jb>0&&p.coy>0){p.vy=-8.2;p.jb=0;p.coy=0;beep('jump')}
+ else if(p.jb===7&&S.dj&&p.j2&&p.coy<=0){p.vy=-7.4;p.jb=0;p.j2=0;beep('jump');burst(p.x+5,p.y+p.h,'#8fe3ff',6)}
+ if(p.vy>=0)p.sprg=0;if(!keys.jump&&p.vy<-2&&!p.sprg)p.vy+=.55;
+ p.vy=Math.min(8,p.vy+.45);
+ if(keys.dash){keys.dash=0;if(S.dash>0&&!(p.dcd>0)){p.dsh=12;p.dcd=40;beep('jump');burst(p.x+5,p.y+8,'#bfe8ff',6)}}if(p.dcd>0)p.dcd--;
+ if(p.dsh>0){p.dsh--;p.vx=p.dir*5.2;p.vy=0}
+ if(S.bub>0&&keys.jump&&p.vy>1.1)p.vy=1.1;
+ moveX(p);S.up=p.vy<0;const hit=moveY(p);S.up=0;platLand(p);feet(p);
+ if(p.onG){p.coy=6;p.j2=1;const fy=Math.floor((p.y+p.h+1)/T);if(sol(Math.floor(p.x/T)-2,fy)&&sol(Math.floor(p.x/T)-1,fy)&&sol(Math.floor(p.x/T),fy)&&sol(Math.floor((p.x+p.w-1)/T)+1,fy)&&!busy(p)&&![-2,-1,0,1,2].some(d=>S.m[fy*MW+Math.floor(p.x/T)+d]===15))S.safe={x:p.x,y:p.y}}else if(p.coy>0)p.coy--;
+ if(p.coy>0&&p.vy>=0)tunnel(p);
+ p.anim+=Math.abs(p.vx)*.12;
+ if(p.inv>0)p.inv--;
+ if(S.bump&&--S.bump.t<=0)S.bump=null;
+ if(hit){const i=hit.ty*MW+hit.tx,t=S.m[i];if(t===4||t===3||t===12){S.bump={tx:hit.tx,ty:hit.ty,t:8};beep('bump')}if(t===12){S.m[i]=5;burst(hit.tx*T+8,hit.ty*T,'#ff7aa2',10);if(S.hearts<S.D.max){S.hearts++;toast(L().lifeUp,2500)}else{S.score+=100;toast(L().lifeFull,2500)}beep('ok');hud()}if(t===4){S.m[i]=5;burst(hit.tx*T+8,hit.ty*T,'#8ff2e4');setTimeout(()=>openQuiz(0),140);mode='wait'}}
+ if(hit){const i=hit.ty*MW+hit.tx,t=S.m[i];if(t===13){S.bump={tx:hit.tx,ty:hit.ty,t:8};S.m[i]=5;burst(hit.tx*T+8,hit.ty*T,'#ff8f80',10);beep('bump');const q=S.redo[hit.tx];delete S.redo[hit.tx];setTimeout(()=>openQuiz(0,q),140);mode='wait'}else if(t===16){S.bump={tx:hit.tx,ty:hit.ty,t:8};S.m[i]=5;S.gemsN+=3;S.score+=150;burst(hit.tx*T+8,hit.ty*T,'#ffd23f',14);beep('coin');toast(L().hiddenB,3000);hud()}}
+ if(p.y>MH*T+24||(S.ug&&p.y>GR*T+6)){hurt(1);return}
+ if(S.ug){const U=S.under;
+  for(const f of U.fire){f.ph+=f.sp;const s=Math.sin(f.ph);f.y=s>0?GR*T+6-s*92:999;if(f.y<999&&!p.inv&&ov(p,f.x+1,f.y+1,6,6)){hurt(0);if(mode!=='play')return}}
+  for(const g of U.gr){g.ph+=g.sp;g.len=16+(Math.sin(g.ph)+1)/2*(GR*T-2*T-16);if(!p.inv&&ov(p,g.x*T+3,2*T,10,g.len)){hurt(0);if(mode!=='play')return}}}
+ const eater=S.tree>0&&(th.en==='glu'||th.en==='bac');
+ for(const e of S.ents){
+  if(e.dead){e.dead++;continue}
+  if(Math.abs(e.x-p.x)>VW)continue;
+  if(e.fly){flyStep(e,p)}else{
+  e.vx=e.dir*S.D.es;moveX(e);if(e.wall)e.dir*=-1;
+  const fx=e.dir>0?e.x+e.w+1:e.x-2;if(!sol(Math.floor(fx/T),Math.floor((e.y+e.h+2)/T)))e.dir*=-1;
+  e.vy=Math.min(8,e.vy+.45);moveY(e);}
+  if(eater&&Math.abs(e.x+7-p.x-5)<20&&Math.abs(e.y+6-p.y-8)<20){e.dead=1;S.score+=50;burst(e.x+7,e.y+6,'#7ed957');beep('coin');hud();continue}
+  if(ov(p,e.x,e.y,e.w,e.h)){
+   if(S.star>0||p.dsh>0){e.dead=1;S.score+=50;burst(e.x+7,e.y+6,'#ffe27a');beep('stomp');hud()}
+   else if(p.vy>0&&p.y+p.h-e.y<9){e.dead=1;p.vy=-6;S.score+=50;burst(e.x+7,e.y+6,'#ffffff');beep('stomp');hud()}
+   else if(!p.inv){hurt(0);if(mode!=="play")return}}}
+ S.ents=S.ents.filter(e=>e.dead<30);
+ for(const o of S.its)if(o.on&&ov(p,o.x,o.y,8,8)){o.on=0;S.items++;if(o.x<U0*T)S.itS++;S.score+=10;beep('coin');hud()}
+ for(const o of S.gems)if(o.on){if(S.loupe>0&&Math.abs(o.x-p.x)<56&&Math.abs(o.y-p.y)<56){o.x+=Math.sign(p.x+2-o.x)*1.5;o.y+=Math.sign(p.y+5-o.y)*1.5}}
+ for(const o of S.gems)if(o.on&&ov(p,o.x,o.y,6,6)){o.on=0;S.gemsN++;S.score+=50;burst(o.x+3,o.y+3,'#ffd23f',6);beep('coin');hud()}
+ for(const o of S.pows)if(o.on&&ov(p,o.x,o.y,14,14)){o.on=0;power(o.k)}
+ if(S.tree>0)S.tree--;if(S.loupe>0)S.loupe--;if(S.star>0)S.star--;if(S.dash>0)S.dash--;if(S.bub>0)S.bub--;
+ S.time++;if(S.t%30===0)hud();
+ if(!S.ug&&S.boss.gone&&!S.open&&p.x+p.w>=S.arena.g*T-2&&S.t-(S.nag||-999)>240){S.nag=S.t;tryOpen(1)}
+ bossUpdate();if(mode!=='play')return;
+ for(const q of S.parts){q.x+=q.vx;q.y+=q.vy;q.vy+=.12;q.t--}S.parts=S.parts.filter(q=>q.t>0);
+ if(!S.ug&&p.x>S.goal*T+4){win();return}
+ S.cx=camX();
+}
+function camX(){const p=S.p;return S.ug?Math.max(U0*T,Math.min((U0+UW)*T-VW,p.x-VW*.4)):Math.max(0,Math.min(S.end*T-VW,p.x-VW*.4))}
+/* secret tunnel: stand on it and press down */
+function tunnel(p){
+ const fy=Math.floor((p.y+p.h+1)/T),a=Math.floor(p.x/T),b=Math.floor((p.x+p.w-1)/T);
+ if(S.m[fy*MW+a]!==10||S.m[fy*MW+b]!==10)return;
+ const tx=S.ug?S.under.out:S.tubeIn;if(a<tx||b>tx+1)return;
+ if(!S.ug&&!S.seenPipe){S.seenPipe=1;toast(L().pipe,4500)}
+ if(!keys.down)return;
+ keys.down=0;p.x=tx*T+11;beep('stomp');
+ if(!S.ug)S.pipe={t:36,dy:.55,then:()=>{S.ug=1;S.secret=1;p.x=(U0+3)*T+3;p.y=2*T+2;S.safe={x:p.x,y:(GR-1)*T};S.pipe=null;S.cx=camX();toast(L().secret,6500)}};
+ else S.pipe={t:36,dy:.55,then:()=>{S.ug=0;p.x=S.tubeOut*T+11;p.y=(GR-2)*T+4;S.cx=camX();
+  S.pipe={t:36,dy:-.55,then:()=>{S.pipe=null;p.y=(GR-2)*T-p.h;S.safe={x:p.x,y:p.y};S.score+=300;beep('win');const bt=award('tunnel');toast(L().secretOut+(bt?' 🏅 '+L().bdNew+' '+bName(bt):''),4500);hud()}}}}}
+function power(k){const p=S.p;beep('ok');burst(p.x+5,p.y+4,'#ffffff',10);
+ if(k==='shield')S.shield=1;else if(k==='tree')S.tree=600;else if(k==='dash')S.dash=1800;else if(k==='bubble')S.bub=1800;else S.loupe=720;
+ toast(L().pw[k][0]+' : '+L().pw[k][1]);hud()}
+/* exit gate: boss beaten AND all 8 "?" blocks found */
+function tryOpen(say){
+ if(S.open||!S.boss.gone)return;
+ if(S.found>=S.need&&!redoN()){S.open=1;for(let y=0;y<GR;y++)S.m[y*MW+S.arena.g]=0;burst(S.arena.g*T+8,(GR-2)*T,'#8ff2e4',12);beep('win');toast(say===1?L().bossWin:L().allBoxes,4500)}
+ else if(say)toast(S.found<S.need?L().needBoxes.replace('N',S.need-S.found):L().needRedo.replace('N',redoN()),5000)}
+function shoot(b,vy){S.shots.push({x:b.x+(b.dir>0?b.w:0),y:b.y+10,vx:b.dir*S.D.ps,vy,t:260,c:BOSS[S.li].shot})}
+function bossUpdate(){
+ const b=S.boss,p=S.p;
+ if(b.gone)return;
+ if(!b.on){if(!S.ug&&p.x>(S.arena.a+2)*T){b.on=1;const B=BOSS[S.li];toast(B.name[lang]+' : '+B.intro[lang]+' '+L().bossHint,7000);beep('q');hud()}return}
+ if(b.dead){b.dead++;if(b.dead%6===0)burst(b.x+Math.random()*30,b.y+Math.random()*26,'#ffffff',6);
+  if(b.dead>70){b.gone=1;S.shots=[];S.score+=300;beep('win');tryOpen(1);hud()}return}
+ if(b.flash>0)b.flash--;if(b.hitCd>0)b.hitCd--;
+ b.dir=p.x+p.w/2<b.x+b.w/2?-1:1;
+ b.vx=b.dir*S.D.bs;moveX(b);
+ const lo=(S.arena.a+1)*T,hi=S.arena.g*T-b.w;if(b.x<lo)b.x=lo;if(b.x>hi)b.x=hi;
+ b.vy=Math.min(8,b.vy+.45);moveY(b);
+ if(b.rage){b.rage=0;for(const v of[-1.4,-.6,0])shoot(b,v)}
+ if(--b.cool<=0){b.cool=S.D.cool+(Math.random()*50|0);if(b.onG&&Math.random()<.35)b.vy=-6.5;else shoot(b,0)}
+ for(const s of S.shots){s.x+=s.vx;s.y+=s.vy;s.t--;
+  if(sol(Math.floor(s.x/T),Math.floor(s.y/T)))s.t=0;
+  else if(ov(p,s.x-3,s.y-3,6,6)){s.t=0;if(S.tree>0||S.star>0){burst(s.x,s.y,'#7ed957',6);S.score+=10;hud()}else if(!p.inv){hurt(0);if(mode!=='play')return}}}
+ S.shots=S.shots.filter(s=>s.t>0);
+ if(ov(p,b.x,b.y,b.w,b.h)){
+  if(p.vy>0&&p.y+p.h-b.y<13){p.vy=-7;p.inv=Math.max(p.inv,60);if(!b.hitCd){b.hitCd=90;b.flash=24;beep('stomp');burst(b.x+15,b.y,'#ffffff');setTimeout(()=>openQuiz(1),160);mode='wait'}}
+  else if(!p.inv){hurt(0);if(mode!=='play')return}}}
+function hurt(fell){
+ const p=S.p;
+ if(!fell&&S.star>0)return;
+ if(!fell&&S.shield){S.shield=0;p.inv=70;p.vy=-4;burst(p.x+5,p.y+7,'#8fd3ff',10);beep('bump');hud();return}
+ if(!fell||S.D.fall){S.hearts--;S.hits=(S.hits||0)+1}beep('hurt');hud();
+ if(S.hearts<=0){finish(false);return}
+ if(fell){p.x=S.safe.x;p.y=S.safe.y-2;p.vx=p.vy=0;
+  while(busy(p)&&p.y>0)p.y-=T}else{p.vy=-5;p.vx=-p.dir*2.2}
+ p.inv=S.D.inv}
+
+/* ---------- quiz ---------- */
+let cur=null;
+function openQuiz(boss,rq){
+ if(!S)return;
+ let q,tag;
+ if(boss){q=S.bList[S.bi%S.bList.length];S.bi++;tag=L().bossTag+' · '+BOSS[S.li].name[lang]+' '+'♥'.repeat(Math.max(0,S.boss.hp))}
+ else if(rq){q=redoVariant(rq);tag=L().redoTag+(redoN()?" · "+L().redo+" : "+(redoN()+1):"")}
+ else{q=S.qList[S.qi%S.qList.length];S.qi++;S.found++;tag=L().qn+' '+S.found+' / '+S.need}
+ const o=lang==='fr'?0:3,order=shuffle(q[o+1].map((_,i)=>i));
+ cur={q,o,done:0,boss,redo:rq||null};
+ $('qTag').textContent=tag;$('qTag').className='tag'+(boss?' bt':'');
+ $('qText').textContent=q[o];
+ $('qOpts').innerHTML='';
+ order.forEach((i,n)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.dataset.i=i;
+  const s=document.createElement('span');s.textContent=n+1;b.append(s,document.createTextNode(q[o+1][i]));
+  b.onclick=()=>answer(i);$('qOpts').append(b)});
+ $('qFb').className='fb';$('qGo').hidden=true;$('qGo').disabled=false;$('qGo').textContent=L().cont;
+ hintUI();mode='quiz';show('quiz');beep('q');
+ setTimeout(()=>$("qText").focus(),30)}
+function answer(i){
+ if(!cur||cur.done)return;cur.done=1;const {q,o,boss,redo}=cur,ok=i===0;
+ [...$('qOpts').children].forEach(b=>{b.disabled=true;const k=+b.dataset.i;if(k===0)b.classList.add('ok');else if(k===i)b.classList.add('no')});
+ if(!redo){S.asked++;S.log.push({q,ok})}
+ if(ok)errDel(S.li,q);else if(!redo)errAdd(S.li,q);
+ let pen='';
+ if(ok){S.streak=(S.streak||0)+1;S.maxStreak=Math.max(S.maxStreak||0,S.streak);if(S.streak>=3&&!S.dj){S.dj=1;S.djNew=1}
+  if(S.streak%5===0){S.star=480;S.starNew=1}
+  if(redo)S.score+=40;else{S.right++;S.score+=boss?150:100}
+  S.hearts=Math.min(S.D.max,S.hearts+1);beep('ok');if(boss&&--S.boss.hp<=0)S.boss.dead=1}
+ else{S.streak=0;beep('no');if(!redo)S.miss.push(q);
+  /* a wrong answer is never free: the question comes back, and it costs a life (items in Easy) */
+  if(boss){S.bossWrong=1;S.boss.rage=1;if(S.boss.hp<S.boss.hp0){S.boss.hp++;pen+=' '+L().bossHeal}}
+  else redoSpawn(redo||q);
+  if(diff===0){const c=Math.min(10,coins());S.spent=(S.spent||0)+c;if(c)pen+=' '+L().penItems.replace('N',c)}
+  else if(S.hearts>1){S.hearts--;pen+=' '+L().penLife}}
+ $('qFb').className='fb on '+(ok?'good':'bad');$('qFbT').textContent=(boss?(ok?L().bossGood:L().bossBad):(ok?(redo?L().redoOk:L().good):L().bad))+pen;
+ $('qFbE').textContent=(ok?'':L().answer+q[o+1][0]+'. ')+q[o+2]+(!ok&&!boss?' '+L().redoNew:'');
+ hintUI();const g=$('qGo');g.hidden=false;
+ /* after a mistake, the explanation stays on screen 4 s before the player can go on */
+ if(ok){g.disabled=false;g.textContent=L().cont;g.focus()}
+ else{const me=cur;let n=4;g.disabled=true;const f=()=>{if(cur!==me)return;if(n<=0){g.disabled=false;g.textContent=L().cont;g.focus();return}g.textContent=L().cont+' ('+n+')';n--;setTimeout(f,1000)};f()}
+ hud()}
+$('qGo').onclick=()=>{const wasBox=cur&&!cur.boss;cur=null;mode='play';show(null);if(S&&S.djNew){S.djNew=0;toast(L().dj,6000)}if(S&&S.starNew){S.starNew=0;toast('🌟 '+L().pw.star[0]+' : '+L().pw.star[1],6000)}if(wasBox&&S)tryOpen(S.found>=S.need&&!redoN()?2:0)};
+
+/* ---------- end of level ---------- */
+function starHtml(n){return'★'.repeat(n)+'<span class="e">'+'★'.repeat(3-n)+'</span>'}
+function win(){beep('win');finish(true)}
+function finish(won){
+ const li=S.li,ratio=S.asked?S.right/S.asked:0;let gain='';
+ let st=won?(ratio>=.85?3:ratio>=.6?2:1):0;if(won&&S.found<S.need)st=Math.min(st,2);
+ if(won&&!S.errMode){const k=bestKey(li),b=best[k]||{s:0,r:0,sc:0};const tm=Math.round(S.time/60);best[k]={s:Math.max(b.s,st),r:Math.max(b.r||0,S.right),sc:Math.max(b.sc||0,S.score),t:b.t?Math.min(b.t,tm):tm};store.set('s4q-best',best);if(S.score>(b.sc||0)){const a=winAcc(0);gain=a?L().accWin.replace('X',a[lang]):L().accAll}if(LEVELS[li].secret){const h=winAcc(1);if(h)gain=(gain?gain+' ':'')+L().accWin.replace('X',h[lang])}}
+ mode='res';toast('');
+ $('rT').textContent=won?L().done:L().over;
+ $('rStars').innerHTML=won?starHtml(st):'';
+ let sm='';if(won&&!S.errMode&&!LEVELS[li].secret){const was=unlocked();if(S.itS>=S.itTot){ALL[li]=1;store.set(KEYP+'all',ALL);sm=L().secAll}else sm=L().secMiss.replace('{a}',S.itS).replace('{b}',S.itTot);if(!was&&unlocked())sm=L().secOpen}
+ $('rMsg').textContent=won?(LEVELS[li].secret?L().secDone:(li===3?L().allDone+' ':'')+sm):L().overMsg;
+ if(gain)$('rMsg').textContent+=' 🎁 '+gain;
+ if(S.errMode){const left=(ERR[li]||[]).length,fixed=S.log.filter(e=>e.ok).length;$('rMsg').textContent=L().errDone.replace('A',fixed).replace('B',left)}
+ $('rBil').innerHTML=bilanHtml();
+ {const nb=badgesAtEnd(won);if(nb.length)$('rMsg').textContent+=' 🏅 '+L().bdNew+' '+nb.map(bName).join(', ');}
+ const it=TH[S.th].item==='leaf'?L().leaves:L().flakes;
+ $('rBig').innerHTML=[[S.right+' / '+S.asked,L().right],[S.found+' / '+S.need,L().found],[S.items,it],[S.gemsN,L().gems],[S.score,L().pts],[fmt(Math.round(S.time/60)),L().time.toLowerCase()]].map(([a,b])=>'<div><b>'+a+'</b>'+b+'</div>').join('');
+ const o=lang==='fr'?0:3,rv=$('rRev');rv.innerHTML='';
+ if(S.miss.length){const h=document.createElement('li');h.innerHTML='<b></b>';h.firstChild.textContent=L().review;rv.append(h);
+  S.miss.forEach(q=>{const li=document.createElement('li'),b=document.createElement('b'),e=document.createElement('em'),s=document.createElement('div');b.textContent=q[o];e.textContent=q[o+1][0];s.textContent=q[o+2];li.append(b,e,s);rv.append(li)})}
+ else if(S.asked>0){const h=document.createElement('li');h.textContent=L().perfect;rv.append(h)}
+ const bt=$('rBtns');bt.innerHTML='';
+ const B=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(c?' alt':'');b.textContent=t;b.onclick=f;bt.append(b);return b};
+ B(L().menu,1,()=>{S=null;openMenu()});
+ const nxOk=won&&li<3||won&&li===3&&unlocked();const re=B(L().retry,nxOk,()=>start(li));
+  const ne=(ERR[li]||[]).length;if(ne)B(L().errBtn.replace('N',ne),1,()=>startErr(li));
+ let nx=null;if(nxOk)nx=B(li===3?L().secBtn+' →':L().next,0,()=>start(li+1));
+ show('res');setTimeout(()=>(nx||re).focus(),30)}
+
+/* ---------- UI ---------- */
+let toastT=0;
+function toast(t,ms=4200){const el=$('toast');clearTimeout(toastT);if(!t){el.classList.remove('on');return}el.textContent=t;el.classList.add('on');toastT=setTimeout(()=>el.classList.remove('on'),ms)}
+function show(id){['menu','quiz','res','pause','chrono'].forEach(k=>$(k).classList.toggle('on',k===id))}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function hud(){
+ if(!S){['hHearts','hItems','hQ','hScore','hBonus','hBoss'].forEach(k=>$(k).textContent='');return}
+ $('hHearts').innerHTML=L().lives+' <b>'+'♥'.repeat(S.hearts)+'</b><b class="dim">'+'♥'.repeat(Math.max(0,S.D.max-S.hearts))+'</b>';
+ $('hItems').textContent=(TH[S.th].item==='leaf'?L().leaves:L().flakes)+' '+(LEVELS[S.li].secret?S.items:S.itS+' / '+S.itTot+(S.items>S.itS?' (+'+(S.items-S.itS)+')':''))+(S.gemsN?' · '+L().gems+' '+S.gemsN:'');
+ $('hQ').textContent=L().boxes+' '+S.found+' / '+S.need+' · '+L().qs+' '+S.right+' / '+S.asked+(redoN()?' · '+L().redo+' '+redoN()+redoDir():'');
+ $('hTime').textContent=L().time+' '+fmt(Math.floor(S.time/60));
+ $('hScore').textContent=L().score+' '+S.score;
+ const bn=[];if(S.dj)bn.push(L().djB);if(S.shield)bn.push(L().pw.shield[2]);if(S.tree>0)bn.push(L().pw.tree[2]+' '+Math.ceil(S.tree/60)+' s');if(S.loupe>0)bn.push(L().pw.loupe[2]+' '+Math.ceil(S.loupe/60)+' s');
+ if(S.star>0)bn.push(L().pw.star[2]+' '+Math.ceil(S.star/60)+' s');if(S.dash>0)bn.push(L().pw.dash[2]+' '+Math.ceil(S.dash/60)+' s');if(S.bub>0)bn.push(L().pw.bubble[2]+' '+Math.ceil(S.bub/60)+' s');
+ $('hBonus').textContent=bn.join(' · ');
+ const b=S.boss;$('hBoss').textContent=b.on&&!b.gone?'Boss '+'♥'.repeat(Math.max(0,b.hp)):''}
+const PK2={coat:'c',hair:'h',skin:'s',style:'st'};
+function persUI(){
+ const rows=[['coat',COATS.map(c=>c[0])],['hair',HAIRS],['skin',SKINS]];
+ $('pOpts').innerHTML=rows.map(([k,cs])=>'<div class="prow"><b>'+L()[k]+'</b>'+cs.map((c,i)=>'<button type="button" class="sw" data-k="'+k+'" data-v="'+i+'" style="background:'+c+'" aria-label="'+L()[k]+' '+(i+1)+'" aria-pressed="'+(pers[PK2[k]]===i)+'"></button>').join('')+'</div>').join('')
+  +'<div class="prow"><b>'+L().style+'</b><div class="lang">'+L().styles.map((s,i)=>'<button type="button" data-k="style" data-v="'+i+'" aria-pressed="'+(pers.st===i)+'">'+s+'</button>').join('')+'</div></div>';
+ $('pOpts').innerHTML+=accUI();
+ $('pT2').textContent=L().pers;
+ const pv=$('pv').getContext('2d');pv.clearRect(0,0,20,26);drawAcc(pv,4,8,1,true);pv.drawImage(PL[0],4,8);drawAcc(pv,4,8,1,false)}
+$('pOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.acc){pers.acc[b.dataset.acc]=b.dataset.v||null;store.set(KEYP+'pers',pers);persUI();const f=$('pOpts').querySelector('[data-acc="'+b.dataset.acc+'"][data-v="'+b.dataset.v+'"]');f&&f.focus();return}pers[PK2[b.dataset.k]]=+b.dataset.v;store.set('s4q-pers',pers);buildPlayer();persUI();const f=$('pOpts').querySelector('[data-k="'+b.dataset.k+'"][data-v="'+b.dataset.v+'"]');f&&f.focus()};
+function texts(){secretUI();errUI();badgeUI();chronoUI();
+ document.documentElement.lang=lang;
+ $('sub').textContent=L().sub;$('mT').textContent=L().choose;$('mHint').textContent=L().hint;
+ $('bSound').textContent=muted?L().soundOff:L().soundOn;$('bMusic').textContent=music?L().musOn:L().musOff;$('bPause').textContent=L().pause;
+ $('pT').textContent=L().pause;$('pHint').textContent=L().pHint;$('pMenu').textContent=L().menu;$('pGo').textContent=L().resume;
+ $('progT').textContent=L().prog;
+  $('prog').innerHTML=LEVELS.filter(l=>!l.secret).map(l=>'<div><h3>'+l.name[lang]+'</h3><p>'+l.ch[lang]+' — '+l.topics[lang]+'</p></div>').join('');
+ document.querySelectorAll('#langSel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+ $('dT').textContent=L().diff;
+ document.querySelectorAll('.diff button').forEach((b,i)=>{b.textContent=L().dn[i];b.setAttribute('aria-pressed',i===diff)});
+ $('dHint').textContent=L().dh[diff];
+ $('lvs').innerHTML=LEVELS.map((l,i)=>{if(l.secret&&!unlocked())return lockCard();const th=TH[l.th],b=best[bestKey(i)];
+  return'<button class="lv" type="button" data-i="'+i+'"><i style="background:linear-gradient('+th.sky[0]+','+th.sky[1]+' 70%,'+th.top+' 70%,'+th.top+' 80%,'+th.dirt+' 80%)"></i><div><small>'+l.ch[lang]+'</small><strong>'+l.name[lang]+'</strong><span class="stars">'+starHtml(b?b.s:0)+'</span>'+(b&&b.sc?' <small>'+L().best+' : '+b.sc+' '+L().pts2+(b.t?' · '+fmt(b.t):'')+'</small>':'')+'</div></button>'}).join('');
+ persUI();hud()}
+function openMenu(){mode='menu';toast('');texts();show('menu');setTimeout(()=>{const b=document.querySelector('.lv');b&&b.focus()},30)}
+/* teacher access: a code opens a direct way into each level's secret underground */
+var SECRET_H=4028393800,secretOK=false;
+function hcode(s){return [...s.trim().toUpperCase()].reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))>>>0,7)}
+function secretUI(){$('sT').textContent=L().sT;
+ $('sLv').innerHTML=secretOK?'<button type="button" class="btn" data-lv="4">★ '+L().secBtn+'</button>'+LEVELS.map((l,i)=>'<button type="button" class="btn alt" data-i="'+i+'">'+L().sGo+' · '+l.name[lang]+'</button>').join(''):''}
+$('sGo').onclick=()=>{secretOK=hcode($('sCode').value)===SECRET_H;$('sMsg').textContent=secretOK?L().sOk:L().sBad;if(secretOK)$('sCode').value='';secretUI()};
+$('sCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('sGo').click()}});
+$('sLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;initAudio();if(b.dataset.lv){start(+b.dataset.lv);return}start(+b.dataset.i);
+ const p=S.p;S.ug=1;S.secret=1;S.seenPipe=1;p.x=(U0+3)*T+3;p.y=2*T+2;S.safe={x:p.x,y:(GR-1)*T};S.cx=camX();toast(L().secret,6500)};
+$('lvs').onclick=e=>{const b=e.target.closest('.lv');if(b){initAudio();start(+b.dataset.i)}};
+document.querySelectorAll('#langSel button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;store.set('s4q-lang',lang);texts()});
+document.querySelectorAll('.diff button').forEach((b,i)=>b.onclick=()=>{diff=i;store.set('s4q-diff',diff);texts()});
+function pause(){if(mode==='play'){mode='pause';show('pause');$('pGo').focus()}}
+$('bPause').onclick=()=>{if(mode==='pause'){mode='play';show(null)}else pause()};
+$('pGo').onclick=()=>{mode='play';show(null)};
+$('pMenu').onclick=()=>{S=null;openMenu()};
+$('bSound').onclick=()=>{muted=!muted;store.set('s4q-mute',muted);initAudio();texts()};
+$('bMusic').onclick=()=>{music=!music;store.set('s4q-music',music);initAudio();texts()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- input ---------- */
+const KM={ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',KeyQ:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyZ:'jump',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash'};
+addEventListener('keydown',e=>{
+ if(mode!=="play"&&e.repeat){e.preventDefault();return}
+ if(mode==="chrono"){const n=parseInt(e.key,10);if(CH&&!CH.busy&&n>=1&&n<=$('cOpts').children.length){$('cOpts').children[n-1].click();e.preventDefault()}return}
+ if(mode==="quiz"){const n=parseInt(e.key,10);if(cur&&!cur.done&&n>=1&&n<=$('qOpts').children.length){$('qOpts').children[n-1].click();e.preventDefault()}return}
+ if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play')pause();else if(mode==='pause'){mode='play';show(null)}return}
+ const k=KM[e.code];if(!k||mode!=='play')return;e.preventDefault();
+ if(k==='jump'&&!keys.jump)keys.hit=1;keys[k]=1});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
+addEventListener('blur',()=>{keys.left=keys.right=keys.jump=keys.down=keys.dash=0});
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
+ const dn=e=>{e.preventDefault();initAudio();if(k==='jump'&&!keys.jump)keys.hit=1;keys[k]=1;b.classList.add('on')};
+ const up=e=>{e.preventDefault();keys[k]=0;b.classList.remove('on')};
+ b.addEventListener('pointerdown',dn);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,up))});
+
+/* ---------- sound ---------- */
+let AC=null;
+function initAudio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
+const SND={jump:[520,780,.11,'square'],coin:[988,1480,.08,'square'],bump:[180,140,.06,'square'],stomp:[260,90,.12,'triangle'],hurt:[320,70,.3,'sawtooth'],ok:[660,1320,.28,'triangle'],no:[240,150,.3,'triangle'],win:[523,1568,.6,'square'],q:[440,660,.1,'square']};
+function beep(k){if(muted||!AC)return;try{const P=SND[k],o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=P[3];o.frequency.setValueAtTime(P[0],t);o.frequency.exponentialRampToValueAtTime(P[1],t+P[2]);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+P[2]+.02)}catch(e){}}
+/* background music: small original chiptune loops, one per setting + a boss loop */
+const MUS=[
+ {bpm:112,m:[72,0,76,79,77,0,76,74,72,0,74,76,74,0,0,0, 72,0,76,79,81,0,79,77,76,0,74,72,72,0,0,0],b:[48,55,48,55,53,60,53,60,48,55,48,55,55,62,55,62]},
+ {bpm:100,m:[74,0,77,81,79,0,77,74,72,74,77,0,74,0,0,0, 74,0,77,81,84,0,81,79,77,0,76,74,74,0,0,0],b:[50,57,50,57,48,55,48,55,46,53,46,53,48,55,48,55]},
+ {bpm:104,m:[69,72,76,0,74,72,71,0,72,0,69,71,72,0,0,0, 76,0,74,72,71,0,72,74,69,0,0,71,69,0,0,0],b:[45,52,45,52,41,48,41,48,43,50,43,50,40,47,40,47]},
+ {bpm:84,m:[76,0,0,79,83,0,81,79,76,0,78,0,74,0,0,0, 76,0,0,79,81,0,83,86,83,0,81,0,79,0,0,0],b:[40,47,52,47,45,52,57,52,43,50,55,50,47,54,59,54]},
+ {bpm:144,m:[64,0,67,0,70,0,67,0,64,63,64,0,0,0,59,0, 64,0,67,0,71,0,70,67,64,0,63,0,64,0,0,0],b:[40,40,52,40,40,52,40,52,38,38,50,38,39,39,51,39]},
+ {bpm:96,m:[57,0,60,0,63,0,62,0,57,0,0,55,57,0,0,0, 57,0,60,0,64,0,63,60,62,0,58,0,57,0,0,0],b:[33,33,40,33,31,31,38,31,32,32,39,32,33,40,33,28]}];
+let mNext=0,mStep=0,mCur=-1;
+function note(n,t,d,type,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
+function musicTick(){
+ if(!music||!AC||AC.state!=='running'||!S||(mode!=='play'&&mode!=='quiz')){mNext=0;return}
+ const k=S.ug?5:S.boss&&S.boss.on&&!S.boss.gone?4:S.li>3?5:S.li;if(k!==mCur){mCur=k;mStep=0;mNext=0}
+ const M=MUS[k],dt=60/M.bpm/2,quiet=mode==='quiz'?.45:1;if(!mNext||mNext<AC.currentTime)mNext=AC.currentTime+.05;
+ try{while(mNext<AC.currentTime+.25){const s=mStep%32;if(M.m[s])note(M.m[s],mNext,dt*1.6,'square',.018*quiet);if(s%2===0)note(M.b[(s/2)%16],mNext,dt*1.8,'triangle',.05*quiet);mNext+=dt;mStep++}}catch(e){}}
+setInterval(musicTick,60);
+
+/* ---------- drawing ---------- */
+const hs=n=>{let t=Math.imul(n^0x5bd1e995,2654435761);t^=t>>>13;return((Math.imul(t,0x27d4eb2d)>>>0)%1000)/1000};
+const rect=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
+const circ=(c,x,y,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
+function cloud(x,y,c){rect(c,x,y+4,34,8);rect(c,x+6,y,16,6);rect(c,x+18,y+2,10,4)}
+function layer(sp,cx,w,f){const o=cx*sp,i0=Math.floor(o/w)-1,i1=i0+Math.ceil(VW/w)+2;for(let i=i0;i<=i1;i++)f(i*w-o,i)}
+function bg(ti,cx){
+ ctx.fillStyle=GRAD[ti];ctx.fillRect(0,0,VW,VH);
+ if(ti===0){rect('#fff6c9',320,22,22,22);
+  layer(.08,cx+tick*.3,120,(x,i)=>cloud(x,14+hs(i)*40,'#ffffff'));
+  ctx.fillStyle='#a6dca8';ctx.beginPath();ctx.moveTo(0,VH);for(let s=0;s<=VW;s+=4){const u=s+cx*.2;ctx.lineTo(s,140+Math.sin(u/50)*14+Math.sin(u/19)*5)}ctx.lineTo(VW,VH);ctx.fill();
+  layer(.45,cx,34,(x,i)=>{const h=40+hs(i)*40,b=178;rect('#4d3424',x+14,b-12,4,12);for(let k=0;k<5;k++){const w=6+k*5;rect(k%2?'#2f7d4f':'#2a6e46',x+16-w/2,b-h+k*h/5.5,w,h/5.5+1)}})}
+ else if(ti===1){rect('#fff3d1',300,30,30,30);rect('#ffe4a8',304,34,22,22);
+  layer(.15,cx,90,(x,i)=>{const h=40+hs(i)*50;rect('#f2bf8c',x,190-h,70,h);rect('#e9a874',x,190-h,70,4)});
+  layer(.4,cx,130,(x,i)=>{const h=50+hs(i+9)*60,w=60+hs(i+3)*40;rect('#d9824b',x,200-h,w,h);rect('#c06a3a',x,200-h+10,w,3);rect('#c06a3a',x,200-h+24,w,2);rect('#ec9a5f',x,200-h,w,3)})}
+ else if(ti===2){circ('#ff8c42',330,46,20);
+  layer(.12,cx,46,(x,i)=>{const h=30+hs(i)*60;rect('#e3a57a',x,180-h,40,h)});
+  layer(.35,cx,110,(x,i)=>{const h=40+hs(i+4)*30;rect('#8c5a48',x,195-h,70,h);for(let r=0;r<h-10;r+=10)for(let c=6;c<60;c+=14)rect('#f4d27a',x+c,195-h+6+r,5,4);
+   const cx2=x+52,ch=36;rect('#6e3d31',cx2,195-h-ch,10,ch);rect('#4a2a22',cx2-1,195-h-ch,12,3);
+   for(let k=0;k<4;k++){const a=((tick*.4+k*25+i*13)%100)/100;circ('rgba(90,90,96,'+(0.55-a*.5)+')',cx2+5+a*18,195-h-ch-4-a*40,4+a*10)}})}
+ else if(ti===4){const LIQ=['#8e44ad','#c0392b','#1c1c3a','#f39c12','#d6eaf8'];
+  layer(.12,cx,120,(x,i)=>{rect('#cfe9e3',x+6,30,96,70);rect('#b6d6cf',x+6,30,96,3);rect('#b6d6cf',x+52,30,3,70)});
+  layer(.35,cx,96,(x,i)=>{const y=112;rect('#a9784e',x,y,90,5);rect('#7d5738',x,y+5,90,2);
+   for(let k=0;k<4;k++){const tx=x+8+k*20,c=LIQ[Math.floor(hs(i*4+k)*5)];rect('#ffffff',tx-1,y-34,10,34);rect('#e8f6ff',tx,y-33,8,32);rect(c,tx,y-14-Math.floor(hs(i+k*7)*12),8,14+Math.floor(hs(i+k*7)*12));rect('rgba(255,255,255,.55)',tx+1,y-30,2,26)}});
+  layer(.6,cx,150,(x,i)=>{rect('#5d6d7e',x+20,150,70,46);rect('#85929e',x+20,146,70,6)})}
+ else if(ti===5){layer(.08,cx+tick*.05,64,(x,i)=>{for(let r=0;r<4;r++){const y=8+r*30,o=(r%2)*30;rect('#cfeab0',x+o,y,58,26);rect('#eaf8d6',x+o+2,y+2,54,22);circ('#b48ae0',x+o+12+hs(i+r)*30,y+12,3)}});
+  layer(.3,cx,110,(x,i)=>{const y=70+hs(i)*90;circ('#e7b6cc',x+30,y,19);circ('#fbe3ee',x+30,y,17);circ('#8a5cc4',x+34+hs(i+3)*6,y-3,5)});
+  layer(.5,cx+tick*.3,140,(x,i)=>{const y=40+hs(i+8)*120;rect('#7fbf6a',x,y,10,4);rect('#7fbf6a',x+2,y-1,6,6)})}
+ else{for(let i=0;i<30;i++)rect('rgba(255,255,255,.6)',(hs(i)*VW*1.5-cx*.02)%VW,hs(i+50)*60,1,1);
+  circ('#ffe066',44,34,16);
+  rect('rgba(255,255,255,.13)',0,66,VW,14);
+  for(let k=0;k<5;k++){const x=70+k*70-((cx*.1)%70),y=((tick*1.2+k*30)%120);rect('#ffe066',x,y-8,2,8);rect('#ffe066',x-2,y,6,2)}
+  for(let k=0;k<5;k++){const x0=40+k*80-((cx*.1)%80),ph=(tick*.8+k*40)%140;ctx.strokeStyle='#ff5a4a';ctx.lineWidth=2;ctx.beginPath();for(let s=0;s<30;s++){const y=180-ph+s;if(y<72)break;ctx.lineTo(x0+Math.sin((y+tick)/4)*3,y)}ctx.stroke()}
+  layer(.25,cx+tick*.2,140,(x,i)=>cloud(x,100+hs(i)*50,'#cfe6fb'))}}
+function cave(cx){
+ rect('#15111f',0,0,VW,VH);
+ layer(.15,cx,70,(x,i)=>{const h=30+hs(i)*70;rect('#1f1a2e',x,VH-h-30,40,h);rect('#241e35',x+8,VH-h-40,18,12)});
+ layer(.35,cx,90,(x,i)=>{const y=40+hs(i+5)*60,c=['#7fdbff','#c39bff','#7dffb0'][i&1?(i&2?2:1):0],a=.5+.3*Math.sin(tick/20+i);
+  ctx.globalAlpha=a;rect(c,x+20,y,3,6);rect(c,x+24,y+3,2,4);rect(c,x+17,y+3,2,4);ctx.globalAlpha=1});
+ layer(.5,cx,60,(x,i)=>{const L=8+hs(i+2)*18;rect('#2a2238',x+30,32,6,L);rect('#2a2238',x+32,32+L,2,4)})}
+function draw(){
+ tick++;
+ if(!S){bg(0,tick*.6);for(let x=0;x<VW/T+1;x++){ctx.drawImage(TILES[0][1],x*T-(tick*.6%T),GR*T);for(let y=GR+1;y<MH;y++)ctx.drawImage(TILES[0][2],x*T-(tick*.6%T),y*T)}return}
+ const cx=Math.round(S.cx),th=TH[S.th],TL=TILES[S.th],fr=Math.floor(tick/10)%2;
+ if(S.ug)cave(cx);else if(LEVELS[S.li].secret){ctx.fillStyle=GRAD[S.th];ctx.fillRect(0,0,VW,VH);crystal(cx)}else bg(S.th,cx);
+ const x0=Math.floor(cx/T),x1=Math.min(S.ug?U0+UW:S.end,x0+VW/T+2);
+ if(S.ug)for(let tx=x0;tx<x1;tx++)if(!S.m[GR*MW+tx]){const X=tx*T-cx;rect('#c0392b',X,GR*T+4,16,VH);rect('#ff7b2e',X,GR*T+4+Math.round(Math.sin((tick+tx*9)/9)*2),16,5);rect('#ffd166',X+(tick/3+tx*5)%14,GR*T+7,2,2)}
+ for(let ty=0;ty<MH;ty++)for(let tx=x0;tx<x1;tx++){const t=S.m[ty*MW+tx];if(!t||t===16)continue;let dy=t===15&&S.crum[ty*MW+tx]?(tick>>1&1):0;if(S.bump&&S.bump.tx===tx&&S.bump.ty===ty)dy=-Math.sin(S.bump.t/8*Math.PI)*4;
+  if(t===4&&Math.floor(tick/20)%4===0){ctx.drawImage(TL[4],tx*T-cx,ty*T+dy);rect('rgba(255,255,255,.35)',tx*T-cx+2,ty*T+dy+2,12,2)}else ctx.drawImage(TL[t],tx*T-cx,ty*T+dy)}
+ if(S.ug){for(const g of S.under.gr){const X=g.x*T-cx;if(X<-16||X>VW)continue;rect('#4a4458',X+1,2*T-2,14,4);
+   for(let i=0;i<4;i++)rect('#8e8aa0',X+2+i*4,2*T,2,g.len);for(let y=2*T+6;y<2*T+g.len-2;y+=12)rect('#6c6680',X+2,y,14,2);
+   for(let i=0;i<4;i++){rect('#d8d4e6',X+2+i*4,2*T+g.len,2,3);rect('#d8d4e6',X+2.5+i*4,2*T+g.len+3,1,2)}}
+  for(const f of S.under.fire)if(f.y<999){const X=f.x-cx;circ('rgba(255,120,40,.35)',X+4,f.y+4,7);circ('#ff5a1f',X+4,f.y+4,4.5);circ('#ffd166',X+3.5,f.y+3.5,2.5);rect('rgba(255,140,50,.6)',X+3,f.y+9,2,5)}}
+ drawPlats(cx,th);
+ const gx=S.goal*T-cx+6;rect('#2c3e50',gx-1,(GR-9)*T,4,9*T);rect('#ecf0f1',gx,(GR-9)*T,2,9*T);rect('#2c3e50',gx-4,GR*T-6,10,6);
+ const wv=Math.sin(tick/8)*2;ctx.fillStyle='#ff6b4a';ctx.beginPath();ctx.moveTo(gx+2,(GR-9)*T+2);ctx.lineTo(gx+30,(GR-9)*T+9+wv);ctx.lineTo(gx+2,(GR-9)*T+18);ctx.fill();
+ ctx.drawImage(ITEM[th.item],gx+7,(GR-9)*T+6);
+ const IS=ITEM[th.item];for(const o of S.its)if(o.on){const x=o.x-cx;if(x<-10||x>VW)continue;ctx.drawImage(IS,x,o.y+Math.round(Math.sin((tick+o.x)/12)))}
+ /* hidden gems twinkle like glitter, so players can spot them; the loupe shows them fully and draws them in */
+ if(!(S.loupe>0))for(const o of S.gems)if(o.on){const x=o.x-cx;if(x<-10||x>VW)continue;const ph=(tick+o.x*7)%240;
+  if(ph<18){const a=Math.sin(ph/18*Math.PI),r=1+a*3;ctx.globalAlpha=a*.8;rect('#fff6c2',x+2,o.y+2-r,1,2*r+1);rect('#fff6c2',x+2-r,o.y+2,2*r+1,1);ctx.globalAlpha=1}}
+ if(S.loupe>0&&!(S.loupe<120&&Math.floor(tick/6)%2))for(const o of S.gems)if(o.on){const x=o.x-cx;if(x<-10||x>VW)continue;circ('rgba(255,236,150,.45)',x+2.5,o.y+2.5,5+Math.sin(tick/6));ctx.drawImage(GEM,x,o.y)}
+ for(const o of S.pows)if(o.on){const x=o.x-cx;if(x<-16||x>VW)continue;const y=o.y+Math.round(Math.sin(tick/10)*2);circ('rgba(255,255,255,'+(.35+.2*Math.sin(tick/7))+')',x+7,y+7,10);ctx.drawImage(POW[o.k],x,y)}
+ for(const e of S.ents){const x=Math.round(e.x-cx);if(x<-20||x>VW)continue;const im=EN[e.k||th.en][fr];
+  if(e.dead){ctx.globalAlpha=Math.max(0,1-e.dead/30);ctx.drawImage(im,0,0,im.width,im.height,x,e.y+e.h-4,im.width,4);ctx.globalAlpha=1;continue}
+  ctx.drawImage(e.dir>0?flipped(im):im,x-(im.width-e.w)/2,Math.round(e.y+e.h-im.height))}
+ const b=S.boss;
+ if(!b.gone){const im=BIMG[S.li][b.on?fr:0],x=Math.round(b.x-cx-3)+(b.dead?Math.round(Math.random()*4-2):0);
+  if(x>-40&&x<VW&&!(b.flash&&Math.floor(tick/3)%2)){if(b.dead)ctx.globalAlpha=Math.max(0,1-b.dead/70);ctx.drawImage(b.dir>0?im:flipped(im),x,Math.round(b.y+b.h-32));ctx.globalAlpha=1}}
+ for(const s of S.shots){circ('#1e1e24',s.x-cx,s.y,4.5);circ(s.c,s.x-cx,s.y,3.5)}
+ const p=S.p,px=Math.round(p.x-cx),py=Math.round(p.y);
+ if(S.tree>0){circ('rgba(126,217,87,'+(.18+.08*Math.sin(tick/5))+')',px+5,py+8,20);if(!(S.tree<120&&Math.floor(tick/6)%2))ctx.drawImage(POW.tree,px-2,py-17)}
+ if(S.dj&&p.j2&&!p.onG)circ('rgba(143,227,255,'+(.25+.1*Math.sin(tick/4))+')',px+5,py+16,5);
+ if(S.pipe){ctx.save();ctx.beginPath();ctx.rect(0,0,VW,(GR-2)*T);ctx.clip()}
+ if(!(p.inv&&Math.floor(tick/4)%2)){const set=p.dir>0?PL:PLf;const im=!p.onG?set[2]:Math.abs(p.vx)>.3&&Math.floor(p.anim)%2?set[1]:set[0];drawAcc(ctx,px-1,py-1,p.dir,true);ctx.drawImage(im,px-1,py-1);drawAcc(ctx,px-1,py-1,p.dir,false)}
+ if(S.pipe)ctx.restore();
+ if(S.shield){ctx.strokeStyle='rgba(143,211,255,'+(.6+.3*Math.sin(tick/6))+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px+5,py+8,13,0,7);ctx.stroke()}
+ drawPowers(p,px,py);
+ for(const q of S.parts)rect(q.c,q.x-cx,q.y,2,2)}
+
+/* ---------- loop ---------- */
+let last=0,acc=0;const STEP=1000/60;
+function frame(t){requestAnimationFrame(frame);if(!last)last=t;acc+=Math.min(100,t-last);last=t;
+ while(acc>=STEP){if(S&&mode==='play')update();acc-=STEP}draw()}
+texts();openMenu();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
